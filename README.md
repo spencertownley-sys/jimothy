@@ -4,6 +4,7 @@ A cozy Mario-style platformer starring Jimothy, Ballard's short-spined raccoon. 
 TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebase.
 
 **Play it:** https://spencertownley-sys.github.io/jimothy/
+**Launch page:** https://spencertownley-sys.github.io/jimothy/launch/ (a static page in `public/launch/`: scrolling plays a Higgsfield-generated film of Jimothy's trip across Seattle, then worlds, enemies, controls and a Play button)
 
 **Status:** Worlds 1, 2 and 3 are playable end to end, with saving:
 - **World 1 · Ballard** — 1-1 "Welcome to Ballard" (with the storm-drain bonus room), 1-2 "The

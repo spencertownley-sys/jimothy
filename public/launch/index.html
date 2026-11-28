@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JIMOTHY: A Seattle Story</title>
+  <meta name="description" content="A cozy, funny platformer starring Ballard's short-spined raccoon. Three worlds, nine levels. Play free in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="JIMOTHY: A Seattle Story">
+  <meta property="og:description" content="A cozy, funny platformer starring Ballard's short-spined raccoon. Three worlds, nine levels. Play free in your browser.">
+  <meta property="og:image" content="https://spencertownley-sys.github.io/jimothy/launch/assets/og.jpg">
+  <meta property="og:url" content="https://spencertownley-sys.github.io/jimothy/launch/">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://spencertownley-sys.github.io/jimothy/launch/assets/og.jpg">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="launch.css">
+  <script src="launch.js" defer></script>
+</head>
+<body>
+<div class="jm-page" id="top">
+  <header class="jm-nav">
+    <a class="jm-nav__brand" href="#top" aria-label="Jimothy home">
+      <img src="assets/game/small_idle.png" alt="" width="34" height="30">
+      <span>JIMOTHY</span>
+    </a>
+    <nav class="jm-nav__links" aria-label="Sections">
+      <a href="#worlds">Worlds</a>
+      <a href="#locals">Locals</a>
+      <a href="#controls">Controls</a>
+    </nav>
+    <a class="jm-stub" href="../">
+      <span class="jm-stub__tear" aria-hidden="true"></span>
+      <span class="jm-stub__label">Play free</span>
+    </a>
+  </header>
+
+  <main>
+    <!-- The trip: scrolling plays one continuous film; the chapters read over it. -->
+    <section class="jm-trip" aria-label="The trip">
+      <div class="jm-trip__stage" aria-hidden="true">
+        <img class="jm-trip__poster" src="assets/film/trip-poster.jpg" alt=""
+             data-mobile-src="assets/film/trip-mobile-poster.jpg">
+        <video class="jm-trip__video" muted playsinline preload="none"
+               data-src="assets/film/trip.mp4" data-mobile-src="assets/film/trip-mobile.mp4"></video>
+        <div class="jm-trip__shade"></div>
+        <div class="jm-trip__progress"><span></span></div>
+      </div>
+      <div class="jm-trip__chapters">
+        <article class="jm-chapter jm-chapter--left">
+          <p class="jm-eyebrow">Ballard, 10 minutes after the rain</p>
+          <h1 class="jm-chapter__title">His whole family got boxed up.</h1>
+          <p class="jm-chapter__body">Jimothy's gaze was crated off by LUXE MICRO-LOFTS while he was stuck under a porch. He is going to get them back.</p>
+        </article>
+        <article class="jm-chapter jm-chapter--right">
+          <h2 class="jm-chapter__title">Seattle is the level.</h2>
+          <p class="jm-chapter__body">Ballard, Pike Place and Seattle Center, hand-painted and playable, from the Locks to the gum wall to the monorail roof.</p>
+          <ul class="jm-tags"><li>3 worlds</li><li>9 levels</li><li>1 raccoon</li></ul>
+        </article>
+        <article class="jm-chapter jm-chapter--left">
+          <h2 class="jm-chapter__title">Every local is a hazard.</h2>
+          <p class="jm-chapter__body">Seagulls with fries, crows that steal your lattes, a Canada Goose boss, rogue e-scooters and the Seattle Freeze.</p>
+        </article>
+        <article class="jm-chapter jm-chapter--right">
+          <h2 class="jm-chapter__title">Play free in your browser.</h2>
+          <p class="jm-chapter__body">No download, no account. Keyboard, gamepad or the touch controller on your phone.</p>
+          <a class="jm-jump" href="../">
+            <img src="assets/game/small_lope.png" alt="" width="40" height="34" class="jm-jump__coon">
+            <span>Play free</span>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section id="worlds" class="jm-worlds" aria-labelledby="worlds-title">
+      <div class="jm-wrap">
+        <p class="jm-eyebrow">Postcards from the trip</p>
+        <h2 id="worlds-title" class="jm-h2">Three worlds. Nine levels.</h2>
+        <p class="jm-lede">Each world ends with a postcard home. Each level opens with a painted cutscene.</p>
+      </div>
+      <ol class="jm-strip">
+        <li class="jm-card" style="--tilt:-1.4deg">
+          <img src="assets/game/postcard_w1.jpg" alt="Postcard: greetings from Golden Gardens, Jimothy covered in sand" loading="lazy" width="640" height="360">
+          <div class="jm-card__body">
+            <h3><span class="jm-card__num">1</span> Ballard</h3>
+            <p>Mossy fences, a salmon ladder and a Canada Goose who wants the beach to himself.</p>
+            <ul><li><b>1-1</b> Welcome to Ballard</li><li><b>1-2</b> The Locks</li><li><b>1-3</b> Golden Gardens at Dusk</li></ul>
+          </div>
+        </li>
+        <li class="jm-card" style="--tilt:1.6deg">
+          <img src="assets/game/postcard_w2.jpg" alt="Postcard: greetings from Pike Place, Jimothy with a fish on his head" loading="lazy" width="640" height="360">
+          <div class="jm-card__body">
+            <h3><span class="jm-card__num">2</span> Pike Place</h3>
+            <p>Ride thrown salmon, slide down the gum wall, outrun a seagull flock.</p>
+            <ul><li><b>2-1</b> Market Arcade</li><li><b>2-2</b> The Gum Wall</li><li><b>2-3</b> Waterfront Run</li></ul>
+          </div>
+        </li>
+        <li class="jm-card" style="--tilt:-1.4deg">
+          <img src="assets/game/postcard_w3.jpg" alt="Postcard: greetings from Seattle Center, Jimothy unimpressed by a dumpling" loading="lazy" width="640" height="360">
+          <div class="jm-card__body">
+            <h3><span class="jm-card__num">3</span> Seattle Center</h3>
+            <p>Fountain jets, a monorail roof at speed and the longest restaurant line in town.</p>
+            <ul><li><b>3-1</b> Fountain Plaza</li><li><b>3-2</b> Monorail</li><li><b>3-3</b> The Line</li></ul>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="locals" class="jm-locals" aria-labelledby="locals-title">
+      <div class="jm-wrap">
+        <h2 id="locals-title" class="jm-h2">Meet the locals.</h2>
+        <p class="jm-lede">Every enemy is a Seattle inside joke. Most of them can be stomped. One of them just needs you to say hi.</p>
+        <div class="jm-bento">
+          <article class="jm-cell jm-cell--sky"><img src="assets/game/seagull.png" alt="" loading="lazy"><h3>Seagull</h3><p>Has a fry. Wants yours.</p></article>
+          <article class="jm-cell jm-cell--ink"><img src="assets/game/crow_walk.png" alt="" loading="lazy"><h3>Crow</h3><p>Stomp it and it becomes a bowling ball.</p></article>
+          <article class="jm-cell jm-cell--frost"><img src="assets/game/freeze_idle.png" alt="" loading="lazy"><h3>The Freeze</h3><p>Will not move for you. Pulses you away.</p></article>
+          <article class="jm-cell jm-cell--coral"><img src="assets/game/goose_honk.png" alt="" loading="lazy"><h3>Canada Goose</h3><p>The boss of Golden Gardens. Honks first.</p></article>
+          <article class="jm-cell jm-cell--ink"><img src="assets/game/scooter_run.png" alt="" loading="lazy"><h3>E-Scooter</h3><p>Riderless. Honks, then arrives.</p></article>
+          <article class="jm-cell jm-cell--moss"><img src="assets/game/slug.png" alt="" loading="lazy"><h3>Banana Slug</h3><p>Slow. Leaves a slippery trail.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="controls" class="jm-thumbs" aria-labelledby="controls-title">
+      <div class="jm-wrap jm-split">
+        <div>
+          <h2 id="controls-title" class="jm-h2">Built for thumbs.</h2>
+          <p class="jm-lede">A Mario-style feel tuned by hand: coyote time, jump buffering, a full jump of exactly four tiles.</p>
+          <dl class="jm-keys">
+            <div><dt>Arrows</dt><dd>Run, crouch, jump</dd></div>
+            <div><dt>S</dt><dd>Sprint</dd></div>
+            <div><dt>A</dt><dd>Throw Rain Drops (Rain Jacket)</dd></div>
+            <div><dt>Phone</dt><dd>A wooden controller on both sides, so your thumbs never cover the game</dd></div>
+            <div><dt>Gamepad</dt><dd>Plug in and go</dd></div>
+          </dl>
+          <div class="jm-powerups" aria-label="Power-ups">
+            <img src="assets/game/latte.png" alt="latte"><img src="assets/game/teriyaki.png" alt="teriyaki"><img src="assets/game/jacket.png" alt="rain jacket"><img src="assets/game/flannel.png" alt="flannel"><img src="assets/game/geoduck.png" alt="geoduck">
+          </div>
+        </div>
+        <figure class="jm-shot">
+          <img src="assets/game/market.jpg" alt="Jimothy arriving at the market as a fishmonger tosses a salmon" loading="lazy">
+        </figure>
+      </div>
+    </section>
+
+    <section class="jm-story" aria-label="The story">
+      <img src="assets/game/den.jpg" alt="" loading="lazy" class="jm-story__bg">
+      <blockquote class="jm-story__quote">
+        <p>&ldquo;One mossy cedar, one gaze of raccoons, and Jimothy, squished at the end.&rdquo;</p>
+        <footer>The opening of the game</footer>
+      </blockquote>
+    </section>
+
+    <section class="jm-final" aria-labelledby="final-title">
+      <img src="assets/game/postcard_w3.jpg" alt="" loading="lazy" class="jm-final__bg">
+      <div class="jm-ticket">
+        <span class="jm-ticket__stamp" aria-hidden="true"><img src="assets/game/geoduck.png" alt=""></span>
+        <h2 id="final-title" class="jm-h2">Bring Jimothy home.</h2>
+        <p>Worlds 1 to 3 are out now. Fremont and the ferry are next.</p>
+        <a class="jm-ticket__cta" href="../">Play free</a>
+        <a class="jm-again" href="#top">Watch the trip again</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="jm-footer">
+    <p>JIMOTHY: A Seattle Story is an unofficial fan game, not affiliated with any person, business or the City of Seattle.</p>
+    <p>Jimothy is a real, wild raccoon. Please admire from a distance.</p>
+  </footer>
+</div>
+</body>
+</html>
