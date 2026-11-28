@@ -38,7 +38,7 @@ html { background: var(--jm-bg); scroll-behavior: smooth; }
 .jm-jump { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 26px 12px 14px; border-radius: 999px; background: var(--jm-accent); color: var(--jm-deep); font: 700 1.25rem var(--jm-display); text-decoration: none; box-shadow: 0 6px 0 #c8493d; transition: transform 0.15s; }
 .jm-jump:hover { animation: jm-hop 0.55s ease-out; }
 .jm-jump:active { transform: translateY(4px); box-shadow: 0 2px 0 #c8493d; }
-.jm-jump__coon { width: 40px; height: auto; }
+.jm-jump__coon { width: 64px; height: auto; }
 @keyframes jm-hop { 0% { transform: scale(1, 1); } 20% { transform: scale(1.08, 0.88); } 55% { transform: translateY(-14px) scale(0.96, 1.06); } 100% { transform: none; } }
 
 /* worlds strip */
