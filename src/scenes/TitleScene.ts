@@ -70,7 +70,7 @@ export class TitleScene extends Phaser.Scene {
   private showMenu(): void {
     this.press.destroy();
     const W = CONFIG.WIDTH;
-    this.add.rectangle(W / 2, 486, 460, 340, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
+    this.add.rectangle(W / 2, 492, 460, 360, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
     this.menu = new Menu(this, W / 2 - 170, 352, [
       { label: 'New Game', onSelect: () => this.newGame() },
       { label: 'Continue', disabled: !Save.hasProgress(), onSelect: () => this.scene.start('WorldMap') },
@@ -78,7 +78,9 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Route Review', onSelect: () => this.scene.start('ReviewMenu') },
       { label: 'Gallery', onSelect: () => this.scene.start('Gallery') },
       { label: 'Credits', onSelect: () => this.scene.start('Credits') },
-    ], { gap: 46, fontSize: 30 });
+      // the launch page lives next to the game (…/jimothy/launch/); same tab, so no popup blocker
+      { label: 'Launch Page', onSelect: () => window.location.assign(new URL('launch/', window.location.href).href) },
+    ], { gap: 44, fontSize: 30 });
   }
 
   private newGame(): void {
