@@ -129,7 +129,9 @@ interface MusicFile {
   rate?: number;
 }
 /** Fetched at boot; every other track loads on first use. */
-const EAGER_MUSIC = ['title', 'ballard', 'flannel'];
+// Only the title track is needed before the first level; level music and the Flannel track are
+// prefetched by GameScene when a level loads, which keeps about 1.9 MB off the boot download.
+const EAGER_MUSIC = ['title'];
 
 const MUSIC_FILES: Record<string, MusicFile> = {
   title: { file: 'title', gain: 0.5 }, // "Pearl City Beach" – Paper Twins
@@ -183,8 +185,8 @@ class AudioManagerImpl {
   }
 
   /**
-   * Fetch every sound effect and the World 1 music up front (no AudioContext needed). Other
-   * worlds' tracks are fetched the first time they're asked for (or prefetched when a level
+   * Fetch every sound effect and the title music up front (no AudioContext needed). Other
+   * tracks are fetched the first time they're asked for (or prefetched when a level
    * loads), so boot stays small. Decoding waits for unlock(): Web Audio may only start after a
    * user gesture.
    */
