@@ -54,6 +54,8 @@ const SFX: Record<string, Tone[]> = {
   geyser: [{ f: 300, f2: 1400, d: 0.35, w: 'triangle', g: 0.08 }],
   slam: [{ f: 90, f2: 40, d: 0.4, w: 'square', g: 0.12 }],
   crunch: [{ f: 220, f2: 60, d: 0.3, w: 'sawtooth', g: 0.08 }],
+  gust: [{ f: 400, f2: 900, d: 0.8, w: 'triangle', g: 0.03 }],
+  shiphorn: [{ f: 110, f2: 108, d: 1.6, w: 'sawtooth', g: 0.07 }],
 };
 
 // Procedural loops standing in for the real tracks (§7.1). Notes are semitone offsets from A3.
@@ -123,6 +125,8 @@ const SAMPLE_SFX: Record<string, { file: string; gain: number }> = {
   geyser: { file: 'sfx_geyser', gain: 0.45 },
   slam: { file: 'sfx_slam', gain: 0.8 },
   crunch: { file: 'sfx_crunch', gain: 0.55 },
+  gust: { file: 'sfx_gust', gain: 0.5 },
+  shiphorn: { file: 'sfx_shiphorn', gain: 0.5 },
 };
 
 interface MusicFile {
@@ -153,6 +157,9 @@ const MUSIC_FILES: Record<string, MusicFile> = {
   fremont: { file: 'fremont', gain: 0.42 }, // "Loopty Loops (Instrumental Version)" – Pandaraps, Surfer Dave
   bridge: { file: 'bridge', gain: 0.45 }, // "Changing the Plot" – Moss Harman
   troll: { file: 'troll', gain: 0.45 }, // "Bless You" – Radio Night
+  ferry: { file: 'ferry', gain: 0.42 }, // "Let It Go (Instrumental Version)" – Pastis
+  home: { file: 'home', gain: 0.45 }, // "Pirates And Princesses" – Johannes Bornlöf
+  credits: { file: 'credits', gain: 0.45 }, // "Brother John's Farewell" – Brightarm Orchestra
 };
 
 type LoadState = 'loading' | 'ready' | 'failed';

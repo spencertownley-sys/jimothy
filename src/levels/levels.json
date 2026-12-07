@@ -218,6 +218,42 @@
       "x": 1065,
       "y": 420
     },
-    "postcard": "postcard-w4"
+    "postcard": "postcard-w4",
+    "next": "5-1"
+  },
+  {
+    "id": "5-1",
+    "world": 5,
+    "name": "Walk-On Passenger",
+    "file": "5-1.tmj",
+    "music": "ferry",
+    "parallaxSet": "ferry",
+    "timeLimit": 0,
+    "autoScroll": 0,
+    "wind": 0,
+    "par": 165,
+    "next": "5-2",
+    "map": {
+      "x": 760,
+      "y": 330
+    }
+  },
+  {
+    "id": "5-2",
+    "world": 5,
+    "name": "Home",
+    "file": "5-2.tmj",
+    "music": "home",
+    "parallaxSet": "home",
+    "timeLimit": 0,
+    "autoScroll": 0,
+    "wind": 0,
+    "par": 50,
+    "map": {
+      "x": 250,
+      "y": 420
+    },
+    "postcard": "ending",
+    "after": "credits"
   }
 ]

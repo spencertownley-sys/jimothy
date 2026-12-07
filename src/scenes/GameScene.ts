@@ -69,11 +69,14 @@ const VEHICLES: Record<string, { sink: number; deck: number; leave: 'right' | 'd
   backdoor: { sink: 0, deck: 0.02, leave: 'in', behind: true },
   // 4-2: the giant hubcap set in the bridge footing is the boss door
   hubcap: { sink: 0, deck: 0.04, leave: 'in', behind: true },
+  // 5-1: down the car ramp onto the island; 5-2: into the glowing hollow of the new cedar
+  ramp: { sink: 0, deck: 0.5, leave: 'in' },
+  cedar: { sink: 0, deck: 0.06, leave: 'in', behind: true },
 };
 
-/** World 4's sprites live in their own atlas, loaded when you reach Fremont. */
+/** Worlds 4 and 5 keep their sprites in their own atlases, loaded when you get there. */
 function atlasWith(scene: Phaser.Scene, frame: string): string | undefined {
-  return ['blocks', 'fremont'].find((a) => scene.textures.exists(a) && scene.textures.get(a).has(frame));
+  return ['blocks', 'fremont', 'ferry'].find((a) => scene.textures.exists(a) && scene.textures.get(a).has(frame));
 }
 
 interface Pad {
@@ -185,6 +188,15 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   /** px/s pushing Jimothy sideways (the troll's dandelion storm) */
   private wind = 0;
   private windSeeds?: Phaser.GameObjects.Particles.ParticleEmitter;
+  /** 5-1: sea spray streaking past in a gust, one emitter per direction */
+  private spray: Partial<Record<'1' | '-1', Phaser.GameObjects.Particles.ParticleEmitter>> = {};
+  /** 5-1: wind gusts across the deck (telegraphed by spray and a whoosh), alternating direction */
+  private gusts?: { periodMs: number; warnMs: number; pushMs: number; vx: number; t: number; warned: number };
+  /** 5-1: the deck rolls gently (camera tilt); 0 = off */
+  private tiltDeg = 0;
+  private tiltMs = 0;
+  /** 5-2: friendly crows that fly over and drop lattes once Jimothy gets near */
+  private latteCrows: { x: number; y: number; ground: number; done: boolean }[] = [];
   private bonfires!: Phaser.Physics.Arcade.StaticGroup;
   private walls!: Phaser.Physics.Arcade.StaticGroup;
   private waters: Water[] = [];
@@ -258,6 +270,12 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.pillars = [];
     this.wind = 0;
     this.windSeeds = undefined;
+    this.spray = {};
+    this.gusts = undefined;
+    this.tiltDeg = 0;
+    this.tiltMs = 0;
+    this.latteCrows = [];
+    this.cameras.main.setRotation(0).setZoom(1);
     this.waters = [];
     this.slimes = [];
     this.arena = undefined;
@@ -450,6 +468,21 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         case 'pillar':
           this.pillars.push(new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height));
           break;
+        case 'orca':
+          this.spawnOrca(r.x, r.x + r.width, r.bottom, getProp(obj, 'phase', 0), getProp(obj, 'swim', 2400), getProp(obj, 'wait', 1600), getProp(obj, 'carryGeoduck', -1));
+          break;
+        case 'crate':
+          this.spawnCrate(r.centerX, r.y, getProp(obj, 'slide', 1), getProp(obj, 'period', 5000), getProp(obj, 'phase', 0));
+          break;
+        case 'gusts':
+          this.gusts = { periodMs: getProp(obj, 'period', 7000), warnMs: getProp(obj, 'warn', 1000), pushMs: getProp(obj, 'push', 1500), vx: getProp(obj, 'vx', 120), t: getProp(obj, 'phase', 0), warned: -1 };
+          break;
+        case 'tilt':
+          if (!Save.get().options.reduceMotion && !this.review) this.tiltDeg = getProp(obj, 'deg', 2);
+          break;
+        case 'lattecrow':
+          this.latteCrows.push({ x: r.centerX, y: r.y, ground: r.bottom, done: false });
+          break;
         case 'salmonthrow':
           this.spawnSalmonThrow(r.x, r.x + r.width, r.bottom, getProp(obj, 'apex', 4) * CONFIG.TILE, getProp(obj, 'phase', 0));
           break;
@@ -572,7 +605,10 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const ctx = this.enemyContext(dtMs);
     for (const e of this.enemies.getChildren() as Enemy[]) e.fixedUpdate(ctx);
     this.updateMovers(dtMs);
+    this.updateGusts(dtMs);
     this.updateWind();
+    this.updateTilt(dtMs);
+    this.updateLatteCrows();
     this.updatePig(dtMs);
     for (const g of this.geysers) g.fixedUpdate(dtMs, this.player);
     this.updateRain(dtMs);
@@ -882,6 +918,20 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       this.player.carryVx = this.wind;
       pb.velocity.x += this.wind;
     }
+    if (this.gusts) {
+      // sea spray instead of dandelion seeds, streaking the way the wind blows
+      const sign = this.wind > 0 ? '1' : '-1';
+      if (this.wind !== 0 && !this.spray[sign]) {
+        const dir = this.wind > 0 ? 1 : -1;
+        this.spray[sign] = this.add.particles(0, 0, 'fx:drop', {
+          x: dir > 0 ? -40 : CONFIG.WIDTH + 40, y: { min: 0, max: CONFIG.HEIGHT }, lifespan: 1800,
+          speedX: { min: 700 * dir, max: 1000 * dir }, speedY: { min: -40, max: 40 }, angle: 0, rotate: 90,
+          scaleY: { min: 2, max: 4 }, alpha: { start: 0.7, end: 0 }, frequency: 30,
+        }).setScrollFactor(0).setDepth(39);
+      }
+      for (const k of ['1', '-1'] as const) if (this.spray[k]) this.spray[k]!.emitting = this.wind !== 0 && k === sign;
+      return;
+    }
     if (this.wind !== 0 && !this.windSeeds && this.textures.exists('fremont')) {
       this.windSeeds = this.add.particles(0, 0, 'fremont', {
         frame: 'dandelions', x: CONFIG.WIDTH + 40, y: { min: 0, max: CONFIG.HEIGHT }, lifespan: 2600,
@@ -891,6 +941,113 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     }
     this.windSeeds?.setVisible(this.wind !== 0);
     if (this.windSeeds) this.windSeeds.emitting = this.wind !== 0;
+  }
+
+  /**
+   * 5-1 wind gusts: every period a gust is telegraphed (spray at the screen edge, a whoosh) for
+   * warnMs, then pushes for pushMs. They alternate: headwind, tailwind, headwind…
+   */
+  private updateGusts(dtMs: number): void {
+    const g = this.gusts;
+    if (!g) return;
+    g.t += dtMs;
+    const n = Math.floor(g.t / g.periodMs);
+    const u = g.t - n * g.periodMs;
+    const dir = n % 2 === 0 ? -1 : 1;
+    const pushFrom = g.periodMs - g.pushMs;
+    if (u >= pushFrom - g.warnMs && g.warned !== n) {
+      g.warned = n;
+      AudioManager.sfx('gust');
+      // the telegraph: a few puffs of spray where it's coming from
+      const cam = this.cameras.main;
+      const edge = dir < 0 ? cam.scrollX + CONFIG.WIDTH - 60 : cam.scrollX + 60;
+      for (let i = 0; i < 4; i++) this.time.delayedCall(i * 180, () => this.splash(edge - dir * i * 40, cam.scrollY + CONFIG.HEIGHT - 120 - i * 30));
+    }
+    this.wind = u >= pushFrom ? dir * g.vx : 0;
+  }
+
+  /** 5-1: the deck rolls ±tiltDeg on a 5 s swell (camera only; reduce-motion turns it off). */
+  private updateTilt(dtMs: number): void {
+    if (!this.tiltDeg) return;
+    this.tiltMs += dtMs;
+    const a = Math.sin((this.tiltMs / 5000) * Math.PI * 2) * Phaser.Math.DegToRad(this.tiltDeg);
+    // zoom in just enough that the rotated view never shows past the level's edges
+    this.cameras.main.setRotation(a).setZoom(1 + Math.abs(Math.sin(Phaser.Math.DegToRad(this.tiltDeg))) * 1.9);
+  }
+
+  /** 5-2: a friendly crow flaps over when Jimothy gets close and drops three lattes ahead of him. */
+  private updateLatteCrows(): void {
+    for (const c of this.latteCrows) {
+      if (c.done || this.player.x < c.x - 7 * CONFIG.TILE) continue;
+      c.done = true;
+      const cam = this.cameras.main;
+      const crow = this.add.image(cam.scrollX + CONFIG.WIDTH + 60, c.y, 'enemies', 'crow_fly').setDepth(12).setFlipX(true);
+      AudioManager.sfx('caw');
+      this.tweens.add({ targets: crow, y: c.y - 14, duration: 180, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.tweens.add({ targets: crow, x: cam.scrollX - 80, duration: 3200, ease: 'Linear', onComplete: () => crow.destroy() });
+      for (let i = 0; i < 3; i++) {
+        const tx = c.x + (i - 1) * CONFIG.TILE;
+        this.time.delayedCall(260 + i * 180, () => {
+          // falls from wherever the crow is, lands as a real latte just above the path
+          const drop = this.add.image(crow.x, crow.y + 20, 'items', 'latte').setDepth(3);
+          this.tweens.add({
+            targets: drop, x: tx, y: c.ground - 30, duration: 520, ease: 'Bounce.out',
+            onComplete: () => {
+              drop.destroy();
+              this.lattes.add(new Latte(this, tx, c.ground - 30));
+            },
+          });
+        });
+      }
+    }
+  }
+
+  /**
+   * 5-1: an orca surfaces at x0 with a splash, swims to x1 with its back just above the water
+   * (stand on it), then dives. Geoduck #2 rides the long one.
+   */
+  private spawnOrca(x0: number, x1: number, surface: number, phaseMs: number, swimMs: number, waitMs: number, carryGeoduck: number): void {
+    if (!atlasWith(this, 'orca_back')) return;
+    const f = this.textures.getFrame('ferry', 'orca_back');
+    const backTop = Math.round(f.realHeight * 0.4);
+    const topY = surface - backTop - 6;
+    const cycle = waitMs + swimMs;
+    const path = (t: number) => {
+      const u = ((t % cycle) + cycle) % cycle;
+      if (u < waitMs) return { x: x0, y: topY + 60, visible: false };
+      const s = (u - waitMs) / swimMs;
+      const rise = s < 0.08 ? (1 - s / 0.08) * 40 : s > 0.94 ? ((s - 0.94) / 0.06) * 40 : 0;
+      return { x: x0 + (x1 - x0) * s, y: topY + rise + Math.sin(s * Math.PI * 6) * 3, visible: true, dir: 1 };
+    };
+    const orca = new PathMover(this, 'orca_back', path, phaseMs, f.realWidth * 0.62, 18, backTop, 'ferry');
+    orca.setDepth(11);
+    this.moverGroup.add(orca);
+    orca.body.setAllowGravity(false);
+    orca.body.setImmovable(true);
+    orca.onShow = (visible, p) => {
+      if (Math.abs(p.x - this.cameras.main.midPoint.x) > CONFIG.WIDTH) return;
+      this.splash(p.x, surface);
+      if (visible) AudioManager.sfx('splash');
+    };
+    this.movers.push(orca);
+    if (carryGeoduck >= 0 && !this.run.geoducksFound[carryGeoduck]) {
+      const d = new Geoduck(this, x0, topY - 30, carryGeoduck);
+      this.geoducks.add(d);
+      this.riders.push({ img: d, ride: orca, dx: 0, dy: -30 });
+    }
+  }
+
+  /** 5-1: a cargo crate (one-way top) that slides a tile or so each way as the deck rolls. */
+  private spawnCrate(x: number, top: number, slideTiles: number, periodMs: number, phaseMs: number): void {
+    if (!atlasWith(this, 'crate')) return;
+    const f = this.textures.getFrame('ferry', 'crate');
+    const path = (t: number) => ({ x: x + Math.sin((t / periodMs) * Math.PI * 2) * slideTiles * CONFIG.TILE, y: top, visible: true });
+    const crate = new PathMover(this, 'crate', path, phaseMs, f.realWidth - 6, 18, 2, 'ferry');
+    crate.setDepth(6);
+    this.moverGroup.add(crate);
+    crate.body.setAllowGravity(false);
+    crate.body.setImmovable(true);
+    this.movers.push(crate);
   }
 
   /** The brass pig: stand on it for 3 s and it oinks out 10 lattes. */
@@ -1113,7 +1270,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     if (!Save.get().options.reduceMotion) this.cameras.main.shake(250, 0.006);
     AudioManager.music(boss?.bossMusic || 'goose');
     boss?.wake();
-    bus.emit(EV.HUD_BOSS, { name: boss?.bossName ?? 'BOSS', hp: boss?.hp ?? 3, max: boss?.def.hp ?? 3 });
+    bus.emit(EV.HUD_BOSS, { name: boss?.bossName ?? 'BOSS', hp: boss?.hp ?? 3, max: boss?.maxHp ?? 3 });
   }
 
   private groundYAt(x: number): number {
@@ -1345,7 +1502,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         if (!enemy.isBoss) this.beat('stomp', `Stomp: ${ENEMY_NAMES[enemy.def.id] ?? enemy.def.id}`);
         else if (enemy.hp !== hpBefore && enemy.alive) this.beat('boss', `Boss hit! ${enemy.hp} to go`);
       }
-      if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) bus.emit(EV.HUD_BOSS, { name: enemy.bossName, hp: enemy.hp, max: enemy.def.hp });
+      if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) bus.emit(EV.HUD_BOSS, { name: enemy.bossName, hp: enemy.hp, max: enemy.maxHp });
       return;
     }
     enemy.onHitPlayer(this.player);
@@ -1407,6 +1564,12 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   spawnFromBlock(item: string, x: number, y: number): void {
+    if (item === 'nothing') {
+      // 5-2: the very last block is empty. Jimothy looks at the camera.
+      this.beat('note', 'Nothing. Jimothy looks at the camera.');
+      this.toast('…');
+      return;
+    }
     const resolved = resolveBlockItem(item, this.player.power);
     if (resolved === 'latte') {
       const l = this.add.image(x, y - 24, 'items', 'latte').setDepth(3);
@@ -1686,6 +1849,11 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   reviewGeoduck(index: number): { x: number; y: number } | undefined {
     const d = (this.geoducks.getChildren() as Geoduck[]).find((g) => g.index === index && g.active);
     return d ? { x: d.x, y: d.y } : undefined;
+  }
+
+  /** Review routes: the wind right now (5-1 gusts: < 0 headwind, > 0 tailwind; the troll's phase 2). */
+  get reviewWind(): number {
+    return this.wind;
   }
 
   /** Review routes: is it raining (3-3 umbrellas open)? */

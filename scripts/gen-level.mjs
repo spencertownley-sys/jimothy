@@ -82,6 +82,8 @@ const pierTileset = smallTileset('pier');
 // World 4: red-brick street + market-table planks (4-1); mossy concrete + scaffold boards (4-2, boss)
 const fremontTileset = smallTileset('fremont');
 const bridgeTileset = smallTileset('bridge');
+const deckTileset = smallTileset('deck');
+const forestTileset = smallTileset('forest');
 const plazaTileset = smallTileset('plaza', [0, 1, 2, 3].map((i) => ({ id: W1.TOP - 1 + i, properties: [{ name: 'surface', type: 'string', value: 'wet' }] })));
 
 const propList = (props) =>
@@ -1234,3 +1236,153 @@ console.log('maps written: 1-1, 1-1-bonus, 1-2, 1-3, 2-1, 2-2, 2-3, 3-1, 3-2, 3-
   writeFileSync(join(OUT, '4-B.tmj'), JSON.stringify(t.toJSON()));
 }
 console.log('maps written: 4-1, 4-2, 4-B');
+
+// ------------------------------------------------------------------------------------
+// 5-1 "Walk-On Passenger" — 12 screens (320 tiles). The ferry to the island. The deck rolls
+// (camera tilt, and the cargo crates slide a tile each way with it); gusts of wind push you about,
+// headwind then tailwind, telegraphed by spray and a whoosh; over the open-water gaps orcas
+// surface and swim across: stand on their backs. A goose rematch on the sun deck.
+// Geoducks: the snack bar's pretzel sign (#1), riding the long orca all the way (#2), off the
+// end of the wheelhouse roof with a tailwind (#3). Exit: down the car ramp onto the island.
+// ------------------------------------------------------------------------------------
+{
+  const m = new MapBuilder(320, 15, { music: 'ferry', parallaxSet: 'ferry', timeLimit: 0, wind: 0, autoScroll: 0, par: 165, name: 'Walk-On Passenger' }, deckTileset);
+  const A = { atlas: 'ferry' };
+  const gap = (x0, x1) => m.water(x0, x1, 13, 'canal');
+  // a parked car (or the pickup) you can stand on: the roof is a ghost ledge
+  const car = (x, kind = 'car') => {
+    const wide = kind === 'pickup' ? 5 : 4;
+    m.prop(kind, x, 11, { h: 2, w: wide, ...A });
+    m.ghost(x - Math.floor(wide / 2) + 1, x + Math.floor(wide / 2) - 1, 10);
+  };
+  m.obj('tilt', 0, 0, { props: { deg: 2 } });
+  m.obj('gusts', 1, 0, { props: { period: 7000, warn: 1000, push: 1500, vx: 120 } });
+  // Screen 1: the terminal dock, boarding
+  m.solid(0, 30, 12);
+  m.obj('player_spawn', 2, 11, { name: 'start' });
+  m.obj('sign', 4.5, 8, { w: 3.6, h: 4, props: { text: 'WALK-ON\nPASSENGERS\n→' } });
+  m.obj('qblock', 11, 8, { props: { item: 'teriyaki' } });
+  m.lattes([14, 15, 16], 10);
+  m.prop('lifering', 20, 9, { h: 1.2, ...A });
+  m.obj('enemy:seagull', 24, 6, { props: { dir: -1 } });
+  m.prop('bench', 27, 11, { h: 1.2, w: 2.4, ...A });
+  m.ghost(26, 28, 11);
+  m.obj('sign', 28.5, 3, { w: 3.6, h: 4, props: { text: 'GUSTS!\nhold on to\nyour lattes' } });
+  // Screens 2-3: the car deck. Car roofs are ledges; runaway carts roll down the lanes.
+  m.solid(31, 135, 12);
+  car(36);
+  m.lattes([35, 36, 37], 8);
+  car(45, 'pickup');
+  m.obj('enemy:cart', 53, 11, { props: { dir: -1 } });
+  car(59);
+  m.lattes([58, 59, 60], 8);
+  m.obj('sign', 64, 7, { w: 4.2, h: 4, props: { text: 'PLEASE\nDO NOT FEED\nJIMOTHY' } });
+  m.prop('passengers', 70, 11, { h: 3, w: 3.4, ...A });
+  m.obj('enemy:seagull', 72, 5, { props: { dir: -1 } });
+  // the flatbed with THE crate on it (it's strapped down: not yet)
+  car(78, 'pickup');
+  m.prop('crate', 77, 9, { h: 1.6, w: 1.8, ...A });
+  m.obj('enemy:cart', 86, 11, { props: { dir: -1 } });
+  car(90);
+  // Screen 4: up on the passenger deck. Freezes at the rail; benches to hop over them.
+  m.prop('bench', 96, 11, { h: 1.2, w: 2.4, ...A });
+  m.ghost(95, 97, 11);
+  m.obj('enemy:freeze', 100, 11);
+  m.prop('bench', 104, 11, { h: 1.2, w: 2.4, ...A });
+  m.ghost(103, 105, 11);
+  m.obj('enemy:freeze', 108, 11);
+  m.lattes([100, 108], 7);
+  // the snack bar: bump its pretzel sign from below for Geoduck #1
+  m.prop('snackbar', 116, 11, { h: 4, w: 4.4, ...A });
+  m.obj('qblock', 118, 8, { props: { item: 'geoduck:0', hidden: true } });
+  m.obj('checkpoint', 128, 10, { w: 1, h: 2, name: 'cp1' });
+  m.obj('enemy:freeze', 132, 11);
+  // Screens 5-6: the outer deck, half of it taken up for repairs. Sliding cargo crates over the gaps.
+  gap(136, 143);
+  m.obj('crate', 139, 10, { props: { slide: 1 } });
+  m.solid(144, 152, 12);
+  m.lattes([146, 147, 148], 10);
+  gap(153, 162);
+  m.obj('crate', 156, 10, { props: { slide: 1 } });
+  m.obj('crate', 160, 9, { props: { slide: 1, phase: 2500 } });
+  m.solid(163, 176, 12);
+  m.obj('qblock', 168, 8, { props: { item: 'doubleshot' } });
+  m.obj('enemy:seagull', 172, 6, { props: { dir: -1 } });
+  m.obj('sign', 173.5, 8, { w: 3, h: 4, props: { text: 'ORCAS!\nstand on\ntheir backs' } });
+  // Screens 7-9: open water. Orcas surface and swim across the gaps.
+  gap(177, 185);
+  m.obj('orca', 176, 12, { w: 10, props: { swim: 2400, wait: 1300 } });
+  m.solid(186, 193, 12);
+  m.lattes([188, 189, 190], 10);
+  // the long crossing: two short orcas with a buoy in the middle, or the long one all the way
+  // (it carries Geoduck #2)
+  gap(194, 215);
+  m.obj('orca', 193, 12, { w: 11, props: { swim: 2400, wait: 1500 } });
+  m.plank(204, 206, 12);
+  m.prop('lifering', 205, 11, { h: 1.2, ...A });
+  m.obj('orca', 206, 12, { w: 10, props: { swim: 2200, wait: 1700, phase: 900 } });
+  m.obj('orca', 193, 12, { w: 23, props: { swim: 4400, wait: 3000, phase: 2600, carryGeoduck: 1 } });
+  m.solid(216, 226, 12);
+  m.obj('checkpoint', 219, 10, { w: 1, h: 2, name: 'cp2' });
+  gap(227, 235);
+  m.obj('orca', 226, 12, { w: 10, props: { swim: 2400, wait: 1200, phase: 400 } });
+  // Screen 10: the sun deck. The goose is back (two stomps this time).
+  m.solid(236, 319, 12);
+  m.obj('arena', 240, 0, { w: 26, h: 12 });
+  m.plank(245, 248, 8);
+  m.obj('enemy:goose', 261, 11, { props: { dir: -1, hp: 2 } });
+  // Screens 11-12: the wheelhouse. Climb the crates to its roof; off the far end, with a tailwind,
+  // a long jump to Geoduck #3 over the bridge wing.
+  m.obj('enemy:seagull', 270, 6, { props: { dir: -1 } });
+  m.block(274, 275, 10, 11);
+  m.prop('wheelhouse', 283, 11, { h: 7.5, w: 12.4, ...A });
+  m.ghost(279, 284, 7);
+  // along the top of the bridge wing's railing
+  m.ghost(285, 289, 9);
+  m.obj('geoduck', 296, 6, { props: { index: 2 } });
+  m.lattes([290, 291, 292], 7);
+  m.obj('sign', 298.5, 8, { w: 3.6, h: 4, props: { text: 'ISLAND\n→\nmind the ramp' } });
+  m.obj('enemy:seagull', 303, 6, { props: { dir: -1 } });
+  m.lattes([306, 307, 308, 309], 10);
+  m.obj('exit', 312, 9, { w: 4, h: 3, props: { vehicle: 'ramp' } });
+  writeFileSync(join(OUT, '5-1.tmj'), JSON.stringify(m.toJSON()));
+}
+// ------------------------------------------------------------------------------------
+// 5-2 "Home" — 5 screens (130 tiles). A deliberate exhale: a mossy forest path at dusk, no
+// enemies. Three friendly crows fly over and drop lattes; the lattes trace the path to a cedar
+// grove. All three geoducks sit in plain sight. The last ? block is empty: Jimothy looks at
+// the camera. Mom waits at the cedar. Exit: into the hollow.
+// ------------------------------------------------------------------------------------
+{
+  const h = new MapBuilder(130, 15, { music: 'home', parallaxSet: 'home', timeLimit: 0, wind: 0, autoScroll: 0, par: 50, name: 'Home' }, forestTileset);
+  const A = { atlas: 'ferry' };
+  h.solid(0, 129, 12);
+  h.obj('player_spawn', 2, 11, { name: 'start' });
+  h.prop('ferns', 6, 11, { h: 2, w: 2, ...A });
+  h.lattes([9, 10, 11, 12, 13], 10);
+  h.obj('lattecrow', 24, 3);
+  h.prop('log', 30, 11, { h: 1.3, w: 3, ...A });
+  h.ghost(29, 31, 11);
+  h.obj('geoduck', 30, 9, { props: { index: 0 } });
+  h.lattes([35, 36, 37, 38], 9);
+  h.prop('ferns', 42, 11, { h: 2, w: 2, ...A });
+  h.lattes([46, 47, 48, 49, 50], 10);
+  h.obj('lattecrow', 56, 3);
+  h.plank(60, 63, 9);
+  h.obj('geoduck', 61.5, 7, { props: { index: 1 } });
+  h.prop('ferns', 68, 11, { h: 2, w: 2, flip: true, ...A });
+  h.lattes([72, 73, 74, 75, 76], 10);
+  h.obj('lattecrow', 86, 3);
+  h.prop('log', 92, 11, { h: 1.3, w: 3, flip: true, ...A });
+  h.ghost(91, 93, 11);
+  h.lattes([96, 97, 98, 99], 9);
+  h.obj('geoduck', 102, 11, { props: { index: 2 } });
+  // the last ? block: nothing in it
+  h.obj('qblock', 108, 8, { props: { item: 'nothing' } });
+  h.prop('ferns', 113, 11, { h: 2, w: 2, ...A });
+  // Mom, at the new cedar; the hollow is the exit
+  h.prop('mom', 118, 11, { h: 2.3, w: 1.8, ...A });
+  h.obj('exit', 123, 9, { w: 4, h: 3, props: { vehicle: 'cedar' } });
+  writeFileSync(join(OUT, '5-2.tmj'), JSON.stringify(h.toJSON()));
+}
+console.log('maps written: 5-1, 5-2');

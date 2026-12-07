@@ -1,0 +1,334 @@
+{
+ "frames": {
+  "cedar": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 475,
+    "h": 640
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 475,
+    "h": 640
+   },
+   "sourceSize": {
+    "w": 475,
+    "h": 640
+   }
+  },
+  "wheelhouse": {
+   "frame": {
+    "x": 479,
+    "y": 2,
+    "w": 560,
+    "h": 336
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 560,
+    "h": 336
+   },
+   "sourceSize": {
+    "w": 560,
+    "h": 336
+   }
+  },
+  "snackbar": {
+   "frame": {
+    "x": 1041,
+    "y": 2,
+    "w": 209,
+    "h": 190
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 209,
+    "h": 190
+   },
+   "sourceSize": {
+    "w": 209,
+    "h": 190
+   }
+  },
+  "passengers": {
+   "frame": {
+    "x": 1252,
+    "y": 2,
+    "w": 203,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 203,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 203,
+    "h": 150
+   }
+  },
+  "orca": {
+   "frame": {
+    "x": 1457,
+    "y": 2,
+    "w": 189,
+    "h": 149
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 189,
+    "h": 149
+   },
+   "sourceSize": {
+    "w": 189,
+    "h": 149
+   }
+  },
+  "splash": {
+   "frame": {
+    "x": 1648,
+    "y": 2,
+    "w": 113,
+    "h": 140
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 113,
+    "h": 140
+   },
+   "sourceSize": {
+    "w": 113,
+    "h": 140
+   }
+  },
+  "ramp": {
+   "frame": {
+    "x": 1763,
+    "y": 2,
+    "w": 200,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 130
+   }
+  },
+  "ferns": {
+   "frame": {
+    "x": 2,
+    "y": 644,
+    "w": 114,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 114,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 114,
+    "h": 120
+   }
+  },
+  "mom": {
+   "frame": {
+    "x": 118,
+    "y": 644,
+    "w": 87,
+    "h": 110
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 87,
+    "h": 110
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 110
+   }
+  },
+  "pickup": {
+   "frame": {
+    "x": 207,
+    "y": 644,
+    "w": 250,
+    "h": 99
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 250,
+    "h": 99
+   },
+   "sourceSize": {
+    "w": 250,
+    "h": 99
+   }
+  },
+  "car": {
+   "frame": {
+    "x": 459,
+    "y": 644,
+    "w": 200,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 200,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 200,
+    "h": 96
+   }
+  },
+  "log": {
+   "frame": {
+    "x": 661,
+    "y": 644,
+    "w": 150,
+    "h": 94
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 94
+   },
+   "sourceSize": {
+    "w": 150,
+    "h": 94
+   }
+  },
+  "bench": {
+   "frame": {
+    "x": 813,
+    "y": 644,
+    "w": 120,
+    "h": 85
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 85
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 85
+   }
+  },
+  "crate": {
+   "frame": {
+    "x": 935,
+    "y": 644,
+    "w": 96,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 80
+   }
+  },
+  "orca_back": {
+   "frame": {
+    "x": 1033,
+    "y": 644,
+    "w": 170,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 72
+   }
+  },
+  "lifering": {
+   "frame": {
+    "x": 1205,
+    "y": 644,
+    "w": 56,
+    "h": 57
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 57
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 57
+   }
+  }
+ },
+ "meta": {
+  "app": "jimothy/pack-atlases",
+  "version": "1",
+  "image": "ferry.png",
+  "size": {
+   "w": 1965,
+   "h": 766
+  },
+  "scale": "1"
+ }
+}

@@ -84,6 +84,24 @@ export const WORLDS: Record<number, WorldDef> = {
       'bg:map_fremont': 'backgrounds/map_fremont.jpg',
     },
   },
+  5: {
+    id: 5,
+    name: 'THE FERRY',
+    mapBg: 'bg:map_ferry',
+    atlases: ['ferry'],
+    images: {
+      'tiles:deck': 'tilesets/deck.png',
+      'tiles:forest': 'tilesets/forest.png',
+      'bg:sound_far': 'backgrounds/bg_sound_far.jpg',
+      'bg:cabin_mid': 'backgrounds/bg_cabin_mid.png',
+      'bg:rail_near': 'backgrounds/bg_rail_near.png',
+      'bg:island_far': 'backgrounds/bg_island_far.jpg',
+      'bg:cedars_mid': 'backgrounds/bg_cedars_mid.png',
+      'bg:map_ferry': 'backgrounds/map_ferry.jpg',
+      // the Sound under the orcas (the same water as the Locks, in case you skipped ahead)
+      'bg:water': 'backgrounds/water.png',
+    },
+  },
 };
 
 export function worldOf(levelId: string | undefined): WorldDef {

@@ -39,6 +39,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   readonly def: EnemyDef;
   dir: 1 | -1 = -1;
   hp: number;
+  /** starting hp (a level can set its own with an `hp` prop: the 5-1 goose rematch has 2) */
+  readonly maxHp: number;
   alive = true;
   turnAtEdges: boolean;
   protected frozen = false;
@@ -52,7 +54,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, obj?: TiledObjectLike) {
     super(scene, x, y, 'enemies', def.frame);
     this.def = def;
-    this.hp = def.hp;
+    this.hp = getProp(obj, 'hp', def.hp);
+    this.maxHp = this.hp;
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setOrigin(0.5, 1);

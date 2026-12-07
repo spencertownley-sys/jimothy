@@ -17,6 +17,8 @@ export interface LevelDef {
   map?: { x: number; y: number };
   /** story key of the postcard shown after clearing (end of a world) */
   postcard?: string;
+  /** after the postcard: 'credits' rolls the end credits instead of returning to the map */
+  after?: 'credits';
 }
 
 export const LEVELS: LevelDef[] = levelsJson as LevelDef[];

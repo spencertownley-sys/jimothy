@@ -13,7 +13,7 @@ const port = 4181;
 const server = spawn('npx', ['vite', '--port', String(port), '--host', '127.0.0.1', '--strictPort'], { cwd: process.cwd(), stdio: 'ignore' });
 await new Promise((r) => setTimeout(r, 2500));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
-const ids = only ? [only] : ['1-1', '1-1-bonus', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-B'];
+const ids = only ? [only] : ['1-1', '1-1-bonus', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-B', '5-1', '5-2'];
 const T = 48;
 let failures = 0;
 for (const id of ids) {

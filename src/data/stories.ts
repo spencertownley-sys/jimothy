@@ -328,6 +328,79 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  '5-1': {
+    music: 'ferry',
+    beats: [
+      {
+        image: 'story:ferry',
+        caption: 'The ferry to the island. Walk-on passengers this way.\nThe crate was down on the car deck, strapped to a truck.',
+        zoom: [1.0, 1.1],
+        focus: { x: 0.7, y: 0.7 },
+        sfx: [{ name: 'shiphorn', at: 600 }],
+        holdMs: 6200,
+      },
+      {
+        image: 'story:ferry',
+        caption: 'Jimothy did not have a ticket.\nJimothy has never had a ticket.',
+        zoom: [1.1, 1.18],
+        focus: { x: 0.45, y: 0.6 },
+        holdMs: 4800,
+      },
+    ],
+  },
+  '5-2': {
+    music: 'home',
+    beats: [
+      {
+        image: 'story:island',
+        caption: 'The island. Quiet, mossy, smelling of cedar.\nThe truck was parked at the edge of the woods. The driver had wandered off.',
+        zoom: [1.0, 1.08],
+        focus: { x: 0.7, y: 0.45 },
+        holdMs: 6600,
+      },
+    ],
+  },
+  // The ending: plays after 5-2, then the credits roll (LevelDef.after).
+  ending: {
+    music: 'home',
+    beats: [
+      {
+        image: 'story:crate',
+        caption: 'Jimothy has never once waited for permission.\nThe lid came off with a pop.',
+        zoom: [1.0, 1.1],
+        focus: { x: 0.4, y: 0.5 },
+        holdMs: 5600,
+      },
+      {
+        image: 'story:crate',
+        caption: 'Out tumbled the gaze. Blinking. Stretching.\nNobody was getting a micro-loft today.',
+        zoom: [1.1, 1.16],
+        focus: { x: 0.32, y: 0.62 },
+        holdMs: 5200,
+      },
+      {
+        image: 'story:mom',
+        caption: 'Mom found him first.\nShe always does.',
+        zoom: [1.0, 1.08],
+        focus: { x: 0.42, y: 0.5 },
+        holdMs: 5600,
+      },
+      {
+        image: 'story:cedar',
+        caption: 'A new cedar, with room for everyone.\nJimothy, squished at the end. As is tradition.',
+        zoom: [1.12, 1.0],
+        focus: { x: 0.25, y: 0.7 },
+        holdMs: 6200,
+      },
+      {
+        image: 'story:cedar',
+        caption: 'Praise Jimothy.',
+        zoom: [1.0, 1.06],
+        focus: { x: 0.72, y: 0.4 },
+        holdMs: 6000,
+      },
+    ],
+  },
   // Postcard after World 1 (UI notes: one panel, Start to skip).
   'postcard-w1': {
     music: 'dusk',

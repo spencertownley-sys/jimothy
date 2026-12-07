@@ -20,10 +20,13 @@
   - World 4 Fremont, 4-1 Sunday Market (and the World 4 postcard) — "Loopty Loops (Instrumental Version)", Pandaraps, Surfer Dave
   - 4-2 Under the Bridge — "Changing the Plot", Moss Harman
   - Bridge Troll fight — "Bless You", Radio Night
+  - World 5 The Ferry, 5-1 Walk-On Passenger — "Let It Go (Instrumental Version)", Pastis
+  - 5-2 Home (and the ending) — "Pirates And Princesses", Johannes Bornlöf
+  - End credits — "Brother John's Farewell", Brightarm Orchestra
 - Sound effects — Epidemic Sound library (jump, latte, stomp, power-up, hurt, block, brick, death,
   fanfare, seagull, drain, 1-up, geoduck, checkpoint bell, cone boing, menu clicks, chainsaw,
   truck, goose honk, splash, Freeze ice pulse, scooter horn, pig oink, crow caw, elevator bell,
-  salmon whoosh, fountain geyser, troll slam, car-husk crunch); anything else
+  salmon whoosh, fountain geyser, troll slam, car-husk crunch, wind gust, ship's horn); anything else
   is synthesized in `src/core/audio/AudioManager.ts`
 - Licence check before a public release: confirm the Epidemic Sound plan covers use inside a
   distributed game, not only in videos / social content.
