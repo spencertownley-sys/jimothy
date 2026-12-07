@@ -79,6 +79,9 @@ const alleyTileset = smallTileset('alley', [
 ], 3);
 const pierTileset = smallTileset('pier');
 // World 3: the wet plaza paving is a little slippery (3-1, the 3-2 stations); 3-3 reuses the alley cobbles
+// World 4: red-brick street + market-table planks (4-1); mossy concrete + scaffold boards (4-2, boss)
+const fremontTileset = smallTileset('fremont');
+const bridgeTileset = smallTileset('bridge');
 const plazaTileset = smallTileset('plaza', [0, 1, 2, 3].map((i) => ({ id: W1.TOP - 1 + i, properties: [{ name: 'surface', type: 'string', value: 'wet' }] })));
 
 const propList = (props) =>
@@ -1051,3 +1054,183 @@ writeFileSync(join(OUT, '1-1-bonus.tmj'), JSON.stringify(b.toJSON()));
 }
 
 console.log('maps written: 1-1, 1-1-bonus, 1-2, 1-3, 2-1, 2-2, 2-3, 3-1, 3-2, 3-3');
+
+// ------------------------------------------------------------------------------------
+// 4-1 "Sunday Market" — 10 screens (266 tiles), Fremont on a Sunday afternoon. Market canopies
+// are trampolines, stacked vintage furniture is a staircase, and Solstice cyclists in rainbow
+// capes pedal by: hop on their shoulders and ride. Exit: the bus at the far end, bridge-bound.
+// ------------------------------------------------------------------------------------
+{
+  const m = new MapBuilder(266, 15, { music: 'fremont', parallaxSet: 'fremont', timeLimit: 0, wind: 0, autoScroll: 0, par: 110, name: 'Sunday Market' }, fremontTileset);
+  const A = { atlas: 'fremont' };
+  const canopy = (x, style = 'teal') => m.obj('bouncepad', x - 1, 11, { w: 3, props: { style: `canopy_${style}` } });
+  const table = (x0, x1) => { m.prop('table', (x0 + x1) / 2, 11, { h: 1.25, ...A }); m.ghost(x0, x1, 11); };
+  // furniture stairs: the art is ~3.5 tiles tall; three invisible steps up its face
+  const furniture = (x) => { m.prop('furniture', x + 1, 11, { h: 3.6, ...A }); m.ghost(x, x, 11); m.ghost(x + 1, x + 1, 10); m.ghost(x + 2, x + 2, 9); };
+  // Screen 1: the market opens. A table to hop on, a canopy to try.
+  m.solid(0, 70, 12);
+  m.obj('player_spawn', 2, 11, { name: 'start' });
+  m.obj('sign', 5, 8, { w: 3.4, h: 4, props: { text: 'FREMONT\nSUNDAY MARKET\ncanopies bounce' } });
+  table(11, 13);
+  m.lattes([11, 12, 13], 9);
+  canopy(18);
+  m.lattes([18], 7); m.lattes([18], 5); m.lattes([18], 3);
+  m.obj('qblock', 23, 8, { props: { item: 'teriyaki' } });
+  m.obj('enemy:slug', 27, 11, { props: { dir: -1 } });
+  // Screen 2: three canopies in a row, lattes in arcs between them
+  canopy(34, 'orange'); canopy(40); canopy(46, 'orange');
+  m.lattes([36, 37, 38, 42, 43, 44], 5);
+  m.obj('enemy:seagull', 44, 6, { props: { dir: -1 } });
+  m.obj('enemy:slug', 52, 11, { props: { dir: -1 } });
+  furniture(56);
+  m.plank(59, 64, 8);
+  m.lattes([59, 60, 61, 62, 63, 64], 7);
+  m.obj('enemy:cart', 67, 11, { props: { dir: -1 } });
+  // Screen 3: the cyclist lane. A cyclist rides 71 → 112 carrying Geoduck #1: ride the whole way.
+  m.solid(71, 130, 12);
+  m.obj('sign', 72, 8, { w: 3.4, h: 4, props: { text: 'BIKE LANE\nhop on, ride\nthe whole way' } });
+  table(76, 78);
+  m.obj('cyclist', 74, 11, { w: 40, props: { style: 'yellow', speed: 240, phase: 0, carryGeoduck: 0 } });
+  m.lattes([84, 88, 92, 96, 100, 104, 108], 8);
+  m.obj('enemy:seagull', 92, 5, { props: { dir: -1 } });
+  m.obj('enemy:slug', 118, 11, { props: { dir: -1 } });
+  m.obj('qblock', 116, 8, {});
+  m.obj('qblock', 117, 8, { props: { item: 'latte' } });
+  // Screen 4 (joke): the signpost at the center of the universe, and a dinosaur hedge
+  m.prop('signpost', 124, 11, { h: 5.8, ...A });
+  m.obj('sign', 119.5, 3, { w: 3.6, h: 4, props: { text: 'CENTER OF\nTHE UNIVERSE\nRAPTURE 0 MI' } });
+  m.prop('dino', 129, 11, { h: 4.6, ...A });
+  m.prop('dandelions', 132, 11, { h: 1.6, ...A });
+  // a gap with a canopy before it
+  canopy(133);
+  m.solid(138, 200, 12);
+  m.lattes([135, 136, 137], 6);
+  // Screen 5: the big guy statue. Bump the hidden block at his pedestal: Geoduck #2.
+  m.prop('statue', 145, 11, { h: 6, ...A });
+  m.obj('qblock', 142, 8, { props: { item: 'geoduck:1', hidden: true } });
+  m.obj('sign', 149, 8, { w: 3, h: 4, props: { text: 'A BIG GUY\n(do not\nask)' } });
+  m.obj('enemy:cart', 156, 11, { props: { dir: -1 } });
+  m.obj('checkpoint', 160, 10, { w: 1, h: 2, name: 'cp1' });
+  // Screen 6: Flannel, slugs and a gull over a row of tables
+  m.obj('qblock', 166, 8, { props: { item: 'flannel' } });
+  table(170, 172); table(176, 178); table(182, 184);
+  m.lattes([170, 171, 172, 176, 177, 178, 182, 183, 184], 9);
+  m.obj('enemy:slug', 174, 11, { props: { dir: -1 } });
+  m.obj('enemy:slug', 180, 11, { props: { dir: -1 } });
+  m.obj('enemy:seagull', 186, 6, { props: { dir: -1 } });
+  // Screen 7: two purple cyclists over a drainage ditch (ride them across)
+  m.obj('cyclist', 190, 11, { w: 30, props: { style: 'purple', speed: 260, phase: 600 } });
+  m.solid(201, 202, 12);
+  m.solid(212, 265, 12);
+  m.obj('cyclist', 200, 11, { w: 22, props: { style: 'purple', speed: 260, phase: 1300 } });
+  m.lattes([203, 206, 209, 212], 8);
+  m.obj('enemy:cart', 218, 11, { props: { dir: -1 } });
+  // Screens 8-9: the rocket. Three canopies in a row bounce you to its nose: Geoduck #3.
+  m.block(232, 240, 8, 11);
+  m.prop('rocket', 236, 7, { h: 5, ...A });
+  m.ghost(235, 237, 3);
+  m.obj('geoduck', 236, 2, { props: { index: 2 } });
+  canopy(222, 'orange'); canopy(226); canopy(230, 'orange');
+  m.lattes([222], 6); m.lattes([226], 4); m.lattes([230], 2);
+  m.obj('sign', 219, 3, { w: 3, h: 4, props: { text: 'ROCKET\n(hold jump on\neach canopy)' } });
+  m.lattes([233, 234, 238, 239], 5);
+  // Screen 10: the bus to the bridge
+  m.obj('enemy:slug', 246, 11, { props: { dir: -1 } });
+  m.lattes([248, 249, 250, 251], 10);
+  m.obj('sign', 253, 8, { w: 3, h: 4, props: { text: 'THE BRIDGE\n→' } });
+  m.obj('exit', 259, 9, { w: 4, h: 3, props: { vehicle: 'bus' } });
+  writeFileSync(join(OUT, '4-1.tmj'), JSON.stringify(m.toJSON()));
+}
+
+// ------------------------------------------------------------------------------------
+// 4-2 "Under the Bridge" — a vertical climb (48 × 64 tiles: ~2 screens wide, 4+ tall) up the
+// bridge's mossy footings on scaffold boards. Crows roost on every board. Geoducks: behind the
+// waterfall (#1), in the crows' nest at the very top (#2), in a hidden block mid-climb (#3).
+// Exit: the giant hubcap door at the top, into the troll's den.
+// ------------------------------------------------------------------------------------
+{
+  const W = 48, H = 64;
+  const b = new MapBuilder(W, H, { music: 'bridge', parallaxSet: 'bridge', timeLimit: 0, wind: 0, autoScroll: 0, par: 150, name: 'Under the Bridge' }, bridgeTileset);
+  const A = { atlas: 'fremont' };
+  // concrete footings left and right, the canal bank at the bottom
+  b.block(0, 1, 0, H - 1);
+  b.block(W - 2, W - 1, 0, H - 1);
+  b.solid(2, W - 3, 61);
+  b.obj('player_spawn', 5, 60, { name: 'start' });
+  b.obj('sign', 8, 57, { w: 3.4, h: 4, props: { text: 'UNDER THE\nBRIDGE\nclimb ↑' } });
+  b.obj('qblock', 14, 57, { props: { item: 'teriyaki' } });
+  // a zig-zag of scaffold boards: centres step left → middle → right → middle…, 3 rows apart
+  const xs = [9, 19, 29, 19];
+  const rows = [];
+  for (let k = 0; k < 18; k++) {
+    const row = 58 - 3 * k;
+    const cx = xs[k % 4];
+    b.plank(cx - 4, cx + 4, row);
+    rows.push({ row, cx });
+  }
+  // lattes along the climb, crows and cones on the boards
+  rows.forEach(({ row, cx }, k) => {
+    if (k % 2 === 0) b.lattes([cx - 2, cx, cx + 2], row - 1);
+    if (k >= 2 && k % 3 === 2) b.obj('enemy:crow', cx + 2, row - 1, { props: { dir: -1, turnAtEdges: true } });
+    if (k === 4 || k === 11) b.obj('enemy:cone', cx - 2, row - 1, { props: { dir: 1 } });
+    if (k === 7 || k === 14) b.obj('enemy:slug', cx + 3, row - 1, { props: { dir: -1, turnAtEdges: true } });
+  });
+  // side ledges off the footings: a waterfall pours over the left one, Geoduck #1 behind it
+  b.solid(2, 6, 37); b.clear(2, 6, 38, 60);
+  b.block(2, 6, 38, 39);
+  b.obj('geoduck', 3, 36, { props: { index: 0 } });
+  b.prop('waterfall', 4, 36, { h: 5.4, front: true, alpha: 0.82, ...A });
+  b.lattes([5, 6], 36);
+  // checkpoint on a wide board halfway up, a Rain Jacket for the troll
+  b.plank(24, 42, 31);
+  b.obj('checkpoint', 41, 29, { w: 1, h: 2, name: 'cp1' });
+  b.obj('qblock', 36, 28, { props: { item: 'jacket' } });
+  b.obj('qblock', 39, 28, { props: { item: 'geoduck:2', hidden: true } });
+  // the top: a wide concrete ledge with the hubcap door, and the crows' nest up on the left
+  b.solid(26, W - 3, 5); b.clear(26, W - 3, 6, 60); b.block(26, W - 3, 6, 7);
+  b.prop('nest', 6, 4, { h: 1.2, ...A });
+  b.plank(3, 9, 5);
+  b.plank(11, 14, 7); // the step up to it from the last left-hand board
+  b.obj('geoduck', 6, 3, { props: { index: 1 } });
+  b.obj('enemy:crow', 30, 4, { props: { dir: 1, turnAtEdges: true } });
+  b.lattes([28, 29, 30, 31, 32], 3);
+  b.obj('sign', 35, 1, { w: 3, h: 4, props: { text: 'KNOCK\nFIRST' } });
+  b.obj('exit', 41, 2, { w: 4, h: 3, props: { vehicle: 'hubcap' } });
+  writeFileSync(join(OUT, '4-2.tmj'), JSON.stringify(b.toJSON()));
+}
+
+// ------------------------------------------------------------------------------------
+// 4-BOSS "The Bridge Troll" — a short corridor (checkpoint, Rain Jacket) then the troll's den
+// under the end of the bridge: flat floor, three stone pillars to stand on. Walls close behind
+// you. Phase 1: jump the shockwave, stomp his head from a pillar while he's dazed. Phase 2: wind,
+// pillars smashed, cars two at a time; daze him with 3 Rain Drops or stomp him from a car husk.
+// ------------------------------------------------------------------------------------
+{
+  const t = new MapBuilder(56, 15, { music: 'bridge', parallaxSet: 'troll', timeLimit: 0, wind: 0, autoScroll: 0, par: 120, name: 'The Bridge Troll' }, bridgeTileset);
+  t.block(0, 1, 0, 14);
+  t.solid(2, 55, 12);
+  t.obj('player_spawn', 4, 11, { name: 'start' });
+  t.obj('checkpoint', 7, 10, { w: 1, h: 2, name: 'cp1' });
+  t.obj('qblock', 10, 8, { props: { item: 'jacket' } });
+  t.plank(3, 6, 8);
+  t.obj('geoduck', 4.5, 7, { props: { index: 0 } });
+  t.lattes([12, 13, 14], 10);
+  // the arena: x 15 → 47
+  t.obj('arena', 15, 0, { w: 33, h: 15 });
+  for (const [x0, x1] of [[20, 21], [27, 28], [34, 35]]) {
+    t.block(x0, x1, 9, 11);
+    for (let x = x0; x <= x1; x++) t.set('ground', x, 9, 1 + (x % 4));
+    t.obj('pillar', x0, 9, { w: x1 - x0 + 1, h: 3 });
+  }
+  // hidden between the first two pillars: bump it from the floor, then jump on from a pillar
+  t.obj('qblock', 24, 8, { props: { item: 'geoduck:1', hidden: true } });
+  t.obj('geoduck', 27.5, 6, { props: { index: 2 } });
+  t.obj('enemy:troll', 41, 11, {});
+  // past the arena: the way out (the troll points it out)
+  t.lattes([49, 50, 51], 10);
+  t.obj('sign', 48.5, 8, { w: 3, h: 4, props: { text: 'FERRY\n→' } });
+  t.obj('exit', 51, 9, { w: 4, h: 3, props: { vehicle: 'bus' } });
+  t.block(54, 55, 0, 11);
+  writeFileSync(join(OUT, '4-B.tmj'), JSON.stringify(t.toJSON()));
+}
+console.log('maps written: 4-1, 4-2, 4-B');

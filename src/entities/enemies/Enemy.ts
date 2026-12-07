@@ -16,6 +16,12 @@ export interface EnemyContext {
   puff(x: number, y: number): void;
   /** every other live enemy (shells plough through them) */
   others(): Enemy[];
+  /** Bridge Troll: a thrown car husk becomes something to stand on */
+  addSolid(obj: Phaser.Physics.Arcade.Image): void;
+  /** Bridge Troll phase 2: dandelion wind (px/s, negative = leftward); 0 stops it */
+  setWind(vx: number): void;
+  /** Bridge Troll phase 2: a slam smashes the stone pillar nearest `x` */
+  breakPillar(x: number): void;
   /** banana-slug trail: a slippery decal on the ground at (x, feetY) */
   slime(x: number, feetY: number): void;
   /** a carried geoduck falls free (the 1-2 crow) */
@@ -38,6 +44,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   protected frozen = false;
   /** Mini-bosses ignore Flannel and Rain Drops; only stomps count. */
   readonly isBoss: boolean = false;
+  /** Boss fights: the HUD banner, the fight music and the line when it's over. */
+  readonly bossName: string = '';
+  readonly bossMusic: string = '';
+  readonly bossToast: string = '';
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, obj?: TiledObjectLike) {
     super(scene, x, y, 'enemies', def.frame);
@@ -110,6 +120,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocityX(this.dir * this.def.speed);
     this.applyFacing();
   }
+
+  /** A boss in its arena: the walls have closed, start the fight. */
+  wake(): void {}
 
   /** Player landed on us. Returns true if the stomp counted. */
   onStomp(ctx: EnemyContext): boolean {

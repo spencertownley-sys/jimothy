@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { TiledObjectLike } from '../../core/tiled';
 import type { Enemy } from './Enemy';
 import { BananaSlug } from './BananaSlug';
+import { BridgeTroll } from './BridgeTroll';
 import { CanadaGoose } from './CanadaGoose';
 import { Crow } from './Crow';
 import { Freeze } from './Freeze';
@@ -22,6 +23,7 @@ export const ENEMY_FACTORIES: Record<string, Factory> = {
   goose: (s, x, y, o) => new CanadaGoose(s, x, y, o),
   freeze: (s, x, y, o) => new Freeze(s, x, y, o),
   scooter: (s, x, y, o) => new RogueScooter(s, x, y, o),
+  troll: (s, x, y, o) => new BridgeTroll(s, x, y, o),
 };
 
 const warned = new Set<string>();
@@ -40,5 +42,6 @@ export function spawnEnemy(scene: Phaser.Scene, id: string, x: number, y: number
 
 export { Enemy } from './Enemy';
 export { CanadaGoose } from './CanadaGoose';
+export { BridgeTroll } from './BridgeTroll';
 export { Freeze } from './Freeze';
 export type { EnemyContext } from './Enemy';

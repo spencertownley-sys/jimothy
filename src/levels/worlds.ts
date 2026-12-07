@@ -10,6 +10,8 @@ export interface WorldDef {
   mapBg: string;
   /** textures this world needs beyond the boot pack: key → path under assets/ */
   images: Record<string, string>;
+  /** sprite atlases (assets/atlases/<name>.png + .json) that only this world uses */
+  atlases?: string[];
 }
 
 // The boot pack holds only what the title, the opening and 1-1 need; everything else loads on
@@ -66,6 +68,22 @@ export const WORLDS: Record<number, WorldDef> = {
       'bg:map_center': 'backgrounds/map_center.jpg',
     },
   },
+  4: {
+    id: 4,
+    name: 'FREMONT',
+    mapBg: 'bg:map_fremont',
+    atlases: ['fremont'],
+    images: {
+      'tiles:fremont': 'tilesets/fremont.png',
+      'tiles:bridge': 'tilesets/bridge.png',
+      'bg:fremont_far': 'backgrounds/bg_fremont_far.jpg',
+      'bg:fremont_mid': 'backgrounds/bg_fremont_mid.png',
+      'bg:fremont_near': 'backgrounds/bg_fremont_near.png',
+      'bg:bridge_far': 'backgrounds/bg_bridge_far.jpg',
+      'bg:pillars_mid': 'backgrounds/bg_pillars_mid.png',
+      'bg:map_fremont': 'backgrounds/map_fremont.jpg',
+    },
+  },
 };
 
 export function worldOf(levelId: string | undefined): WorldDef {
@@ -79,6 +97,11 @@ export function queueWorld(scene: Phaser.Scene, world: number): boolean {
   for (const [key, path] of Object.entries(WORLDS[world]?.images ?? {})) {
     if (scene.textures.exists(key)) continue;
     scene.load.image(key, `assets/${path}`);
+    queued = true;
+  }
+  for (const a of WORLDS[world]?.atlases ?? []) {
+    if (scene.textures.exists(a)) continue;
+    scene.load.atlas(a, `assets/atlases/${a}.png`, `assets/atlases/${a}.json`);
     queued = true;
   }
   for (const lvl of LEVELS) {

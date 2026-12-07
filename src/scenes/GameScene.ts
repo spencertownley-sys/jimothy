@@ -18,7 +18,7 @@ import { QuestionBlock, type BlockHost } from '../entities/blocks/QuestionBlock'
 import { spawnProp } from '../entities/blocks/Prop';
 import { SeeSaw } from '../entities/blocks/SeeSaw';
 import { Sign } from '../entities/blocks/Sign';
-import { CanadaGoose, Enemy, Freeze, spawnEnemy, type EnemyContext } from '../entities/enemies';
+import { Enemy, Freeze, spawnEnemy, type EnemyContext } from '../entities/enemies';
 import { Geoduck } from '../entities/items/Geoduck';
 import { Latte } from '../entities/items/Latte';
 import { PowerUp } from '../entities/items/PowerUp';
@@ -67,7 +67,14 @@ const VEHICLES: Record<string, { sink: number; deck: number; leave: 'right' | 'd
   // the station's deck is ~28% up the sprite, over its pillar; the pillar sinks behind the paving
   station: { sink: 60, deck: 0.27, leave: 'in', behind: true },
   backdoor: { sink: 0, deck: 0.02, leave: 'in', behind: true },
+  // 4-2: the giant hubcap set in the bridge footing is the boss door
+  hubcap: { sink: 0, deck: 0.04, leave: 'in', behind: true },
 };
+
+/** World 4's sprites live in their own atlas, loaded when you reach Fremont. */
+function atlasWith(scene: Phaser.Scene, frame: string): string | undefined {
+  return ['blocks', 'fremont'].find((a) => scene.textures.exists(a) && scene.textures.get(a).has(frame));
+}
 
 interface Pad {
   img: Phaser.Physics.Arcade.Image;
@@ -86,14 +93,14 @@ interface Slime {
   bornMs: number;
 }
 
-/** The 1-3 goose arena: walls close behind you, open when the goose flies off. */
+/** A boss arena (1-3 goose, 4-BOSS troll): walls close behind you, open when the boss is beaten. */
 interface Arena {
   rect: Phaser.Geom.Rectangle;
   engaged: boolean;
   done: boolean;
   hitsAtStart: number;
   walls: Phaser.GameObjects.GameObject[];
-  boss?: CanadaGoose;
+  boss?: Enemy & { mode: string };
 }
 
 const POWERUP_NAMES: Record<PowerUpKind, string> = {
@@ -170,7 +177,14 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private movers: Ride[] = [];
   private gates: Mover[] = [];
   private moverGroup!: Phaser.Physics.Arcade.Group;
+  /** Solids only Jimothy stands on (the troll's car husks: the troll and his friends walk through them). */
+  private playerSolids!: Phaser.Physics.Arcade.Group;
   private seesaws: SeeSaw[] = [];
+  /** 4-BOSS stone pillars (tile rects the troll smashes in phase 2) */
+  private pillars: Phaser.Geom.Rectangle[] = [];
+  /** px/s pushing Jimothy sideways (the troll's dandelion storm) */
+  private wind = 0;
+  private windSeeds?: Phaser.GameObjects.Particles.ParticleEmitter;
   private bonfires!: Phaser.Physics.Arcade.StaticGroup;
   private walls!: Phaser.Physics.Arcade.StaticGroup;
   private waters: Water[] = [];
@@ -241,6 +255,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.movers = [];
     this.gates = [];
     this.seesaws = [];
+    this.pillars = [];
+    this.wind = 0;
+    this.windSeeds = undefined;
     this.waters = [];
     this.slimes = [];
     this.arena = undefined;
@@ -280,6 +297,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.blocks = this.physics.add.staticGroup();
     this.checkpoints = this.physics.add.staticGroup();
     this.moverGroup = this.physics.add.group({ allowGravity: false, immovable: true });
+    this.playerSolids = this.physics.add.group({ allowGravity: false, immovable: true });
     this.bonfires = this.physics.add.staticGroup();
     this.walls = this.physics.add.staticGroup();
     this.padGroup = this.physics.add.staticGroup();
@@ -307,6 +325,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.physics.add.collider(this.player, g);
     if (ow) this.physics.add.collider(this.player, ow);
     this.physics.add.collider(this.player, this.moverGroup);
+    this.physics.add.collider(this.player, this.playerSolids);
     this.physics.add.collider(this.player, this.walls);
     this.physics.add.collider(this.player, this.statics);
     this.physics.add.collider(this.player, this.umbrellaGroup);
@@ -425,6 +444,12 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         case 'pig':
           this.spawnPig(r.centerX, r.bottom);
           break;
+        case 'cyclist':
+          this.spawnCyclist(r.x, r.x + r.width, r.bottom, getProp(obj, 'phase', 0), getProp(obj, 'speed', 260), getProp(obj, 'style', 'yellow'), getProp(obj, 'carryGeoduck', -1));
+          break;
+        case 'pillar':
+          this.pillars.push(new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height));
+          break;
         case 'salmonthrow':
           this.spawnSalmonThrow(r.x, r.x + r.width, r.bottom, getProp(obj, 'apex', 4) * CONFIG.TILE, getProp(obj, 'phase', 0));
           break;
@@ -471,10 +496,11 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
           this.zones.push({ kind: 'exit', rect: new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height), obj });
           const vehicle = getProp<string>(obj, 'vehicle', 'bus');
           const vdef = VEHICLES[vehicle];
-          if (vdef && this.textures.get('blocks').has(vehicle)) {
+          const vAtlas = atlasWith(this, vehicle);
+          if (vdef && vAtlas) {
             // the boat / kayak / water taxi waits at the water's edge, its hull a little under the
             // surface; the hand truck and the elevator just stand there
-            const v = this.add.image(r.centerX, r.bottom + vdef.sink, 'blocks', vehicle).setOrigin(0.5, 1).setDepth(vdef.behind ? 3 : 11);
+            const v = this.add.image(r.centerX, r.bottom + vdef.sink, vAtlas, vehicle).setOrigin(0.5, 1).setDepth(vdef.behind ? 3 : 11);
             if (vdef.sink > 0) this.tweens.add({ targets: v, y: v.y + 5, angle: 1.2, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
             this.exitVehicle = v;
           }
@@ -493,7 +519,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     // the goose waits in its arena
     if (this.arena) {
       for (const e of this.enemies.getChildren() as Enemy[]) {
-        if (e instanceof CanadaGoose && Phaser.Geom.Rectangle.Contains(this.arena.rect, e.x, e.y - 10)) this.arena.boss = e;
+        if (e.isBoss && Phaser.Geom.Rectangle.Contains(this.arena.rect, e.x, e.y - 10)) this.arena.boss = e as Enemy & { mode: string };
       }
     }
     // the checkpoint he already touched stays lit
@@ -546,6 +572,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const ctx = this.enemyContext(dtMs);
     for (const e of this.enemies.getChildren() as Enemy[]) e.fixedUpdate(ctx);
     this.updateMovers(dtMs);
+    this.updateWind();
     this.updatePig(dtMs);
     for (const g of this.geysers) g.fixedUpdate(dtMs, this.player);
     this.updateRain(dtMs);
@@ -627,6 +654,16 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         if (!this.run.geoducksFound[index]) this.geoducks.add(new Geoduck(this, x, y, index));
       },
       bossDefeated: (boss) => this.bossDefeated(boss),
+      addSolid: (obj) => {
+        this.playerSolids.add(obj);
+        const b = obj.body as Phaser.Physics.Arcade.Body;
+        b.setAllowGravity(false);
+        b.setImmovable(true);
+      },
+      setWind: (vx) => {
+        this.wind = vx;
+      },
+      breakPillar: (x) => this.breakPillar(x),
       stealLattes: (l, t, r, b) => {
         for (const lt of this.lattes.getChildren() as Latte[]) {
           if (lt.x > l && lt.x < r && lt.y > t && lt.y < b) {
@@ -749,17 +786,24 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
   /** Dahlia bucket or tipped e-scooter: land on it to bounce; hold jump for the big one. */
   private spawnPad(x: number, bottom: number, style: string): void {
-    const frame = this.textures.get('blocks').has(style) ? style : 'dahlia';
-    const img = this.padGroup.create(x, bottom, 'blocks', frame) as Phaser.Physics.Arcade.Image;
+    const frame = atlasWith(this, style) ? style : 'dahlia';
+    const img = this.padGroup.create(x, bottom, atlasWith(this, frame) ?? 'blocks', frame) as Phaser.Physics.Arcade.Image;
     img.setOrigin(0.5, 1).setDepth(5).refreshBody();
     const b = img.body as Phaser.Physics.Arcade.StaticBody;
     const h = 20;
-    b.setSize(img.width * 0.8, h, false).setOffset(img.width * 0.1, img.height * (style === 'dahlia' ? 0.18 : 0.35));
+    // the bouncy surface: the dahlia heads, the scooter deck, the top of a market canopy
+    const surface = style === 'dahlia' ? 0.18 : style.startsWith('canopy') ? 0.06 : 0.35;
+    b.setSize(img.width * 0.8, h, false).setOffset(img.width * 0.1, img.height * surface);
     b.checkCollision.down = false;
     b.checkCollision.left = false;
     b.checkCollision.right = false;
     const scooter = frame === 'scooter_pad';
-    this.pads.push({ img, big: scooter ? CONFIG.BOUNCE.SCOOTER : CONFIG.BOUNCE.DAHLIA, soft: scooter ? CONFIG.BOUNCE.SCOOTER_SOFT : CONFIG.BOUNCE.DAHLIA_SOFT });
+    const canopy = frame.startsWith('canopy');
+    this.pads.push({
+      img,
+      big: scooter ? CONFIG.BOUNCE.SCOOTER : canopy ? CONFIG.BOUNCE.CANOPY : CONFIG.BOUNCE.DAHLIA,
+      soft: scooter ? CONFIG.BOUNCE.SCOOTER_SOFT : canopy ? CONFIG.BOUNCE.CANOPY_SOFT : CONFIG.BOUNCE.DAHLIA_SOFT,
+    });
   }
 
   private padUnderFeet(): Pad | undefined {
@@ -781,6 +825,72 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     AudioManager.sfx('boing');
     Haptics.pulse('stomp');
     this.tweens.add({ targets: img, scaleY: 0.82, scaleX: 1.08, duration: 90, yoyo: true, ease: 'Quad.out' });
+  }
+
+  // --- World 4 mechanisms ---------------------------------------------------------------------
+
+  /**
+   * A Solstice cyclist: pedals from x0 to x1 along the street, then loops back off-screen. You
+   * can ride on their shoulders for the whole run (Geoduck #1 in 4-1 rides with one of them).
+   */
+  private spawnCyclist(x0: number, x1: number, bottom: number, phaseMs: number, speed: number, style: string, carryGeoduck: number): void {
+    const frame = `cyclist_${style}`;
+    if (!atlasWith(this, frame)) return;
+    const f = this.textures.getFrame('fremont', frame);
+    const rideMs = ((x1 - x0) / speed) * 1000;
+    const pauseMs = 1400;
+    const top = bottom - f.realHeight;
+    const path = (t: number) => {
+      const u = ((t % (rideMs + pauseMs)) + rideMs + pauseMs) % (rideMs + pauseMs);
+      if (u > rideMs) return { x: x0, y: top, visible: false };
+      return { x: x0 + (u / rideMs) * (x1 - x0), y: top, visible: true, dir: 1 };
+    };
+    const bike = new PathMover(this, frame, path, phaseMs, f.realWidth * 0.42, 18, 6, 'fremont');
+    bike.setDepth(7);
+    this.moverGroup.add(bike);
+    bike.body.setAllowGravity(false);
+    bike.body.setImmovable(true);
+    this.movers.push(bike);
+    if (carryGeoduck >= 0 && !this.run.geoducksFound[carryGeoduck]) {
+      const d = new Geoduck(this, x0, top - 30, carryGeoduck);
+      this.geoducks.add(d);
+      this.riders.push({ img: d, ride: bike, dx: 0, dy: -30 });
+    }
+  }
+
+  /** The troll's slam brings down the stone pillar nearest him (4-BOSS phase 2). */
+  private breakPillar(x: number): void {
+    if (this.pillars.length === 0) return;
+    let best = this.pillars[0];
+    for (const p of this.pillars) if (Math.abs(p.centerX - x) < Math.abs(best.centerX - x)) best = p;
+    this.pillars = this.pillars.filter((p) => p !== best);
+    const T = CONFIG.TILE;
+    for (let ty = Math.floor(best.top / T); ty < Math.ceil(best.bottom / T); ty++) {
+      for (let tx = Math.floor(best.left / T); tx < Math.ceil(best.right / T); tx++) {
+        this.level.ground.removeTileAt(tx, ty);
+        this.level.oneway?.removeTileAt(tx, ty);
+        this.puff(tx * T + T / 2, ty * T + T / 2);
+      }
+    }
+    AudioManager.sfx('brick');
+  }
+
+  /** Wind pushes like a moving platform: added as velocity and taken off again next step. */
+  private updateWind(): void {
+    const pb = this.player.body;
+    if (this.wind !== 0 && this.player.fsm !== 'Dead' && pb.enable && this.player.carryVx === 0) {
+      this.player.carryVx = this.wind;
+      pb.velocity.x += this.wind;
+    }
+    if (this.wind !== 0 && !this.windSeeds && this.textures.exists('fremont')) {
+      this.windSeeds = this.add.particles(0, 0, 'fremont', {
+        frame: 'dandelions', x: CONFIG.WIDTH + 40, y: { min: 0, max: CONFIG.HEIGHT }, lifespan: 2600,
+        speedX: { min: -520, max: -380 }, speedY: { min: -30, max: 30 }, scale: { min: 0.08, max: 0.16 },
+        rotate: { min: 0, max: 360 }, alpha: 0.8, frequency: 70,
+      }).setScrollFactor(0).setDepth(39);
+    }
+    this.windSeeds?.setVisible(this.wind !== 0);
+    if (this.windSeeds) this.windSeeds.emitting = this.wind !== 0;
   }
 
   /** The brass pig: stand on it for 3 s and it oinks out 10 lattes. */
@@ -984,7 +1094,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
   private engageArena(a: Arena): void {
     a.engaged = true;
-    this.beat('boss', 'Boss: the Canada Goose');
+    const boss = a.boss;
+    this.beat('boss', `Boss: ${boss?.bossName.toLowerCase() ?? 'boss'}`);
     a.hitsAtStart = this.player.hitsTaken;
     const T = CONFIG.TILE;
     for (const wx of [a.rect.left, a.rect.right - T]) {
@@ -1000,9 +1111,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       }
     }
     if (!Save.get().options.reduceMotion) this.cameras.main.shake(250, 0.006);
-    AudioManager.music('goose');
-    a.boss?.wake();
-    bus.emit(EV.HUD_BOSS, { name: 'CANADA GOOSE', hp: a.boss?.hp ?? 3, max: a.boss?.def.hp ?? 3 });
+    AudioManager.music(boss?.bossMusic || 'goose');
+    boss?.wake();
+    bus.emit(EV.HUD_BOSS, { name: boss?.bossName ?? 'BOSS', hp: boss?.hp ?? 3, max: boss?.def.hp ?? 3 });
   }
 
   private groundYAt(x: number): number {
@@ -1016,8 +1127,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private bossDefeated(boss: Enemy): void {
     const a = this.arena;
     bus.emit(EV.HUD_BOSS, null);
-    this.beat('boss', 'Goose defeated');
-    this.toast('HONK.');
+    this.beat('boss', `${boss.bossName.toLowerCase()} defeated`);
+    this.toast(boss.bossToast || 'Boss down!');
+    this.wind = 0;
     AudioManager.music(this.level.music);
     if (!a) return;
     a.done = true;
@@ -1231,9 +1343,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       if (enemy.onStomp(this.enemyContext(0))) {
         this.player.bounce(this.input_.get('jump'));
         if (!enemy.isBoss) this.beat('stomp', `Stomp: ${ENEMY_NAMES[enemy.def.id] ?? enemy.def.id}`);
-        else if (enemy.hp !== hpBefore && enemy.alive) this.beat('boss', `Goose hit! ${enemy.hp} to go`);
+        else if (enemy.hp !== hpBefore && enemy.alive) this.beat('boss', `Boss hit! ${enemy.hp} to go`);
       }
-      if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) bus.emit(EV.HUD_BOSS, { name: 'CANADA GOOSE', hp: enemy.hp, max: enemy.def.hp });
+      if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) bus.emit(EV.HUD_BOSS, { name: enemy.bossName, hp: enemy.hp, max: enemy.def.hp });
       return;
     }
     enemy.onHitPlayer(this.player);
@@ -1530,7 +1642,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       if (o && o.index > 0) return true;
     }
     const bodies = this.physics.overlapRect(x - 1, y - 1, 2, 2, true, true) as (Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody)[];
-    const groups = [this.blocks, this.statics, this.walls, this.padGroup, this.umbrellaGroup, this.moverGroup];
+    const groups = [this.blocks, this.statics, this.walls, this.padGroup, this.umbrellaGroup, this.moverGroup, this.playerSolids];
     return bodies.some((b) => b.enable && b.gameObject && b !== this.player.body && (!wall || b.checkCollision.left || b.checkCollision.down) && groups.some((gr) => gr.contains(b.gameObject)));
   }
 

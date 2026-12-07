@@ -6,7 +6,7 @@ TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebas
 **Play it:** https://spencertownley-sys.github.io/jimothy/
 **Launch page:** https://spencertownley-sys.github.io/jimothy/launch/ (a static page in `public/launch/`: scrolling plays a Higgsfield-generated film of Jimothy's trip across Seattle, then worlds, enemies, controls and a Play button)
 
-**Status:** Worlds 1, 2 and 3 are playable end to end, with saving:
+**Status:** Worlds 1 to 4 are playable end to end, with saving:
 - **World 1 · Ballard** — 1-1 "Welcome to Ballard" (with the storm-drain bonus room), 1-2 "The
   Locks", 1-3 "Golden Gardens at Dusk" (Canada Goose mini-boss), then the World 1 postcard.
 - **World 2 · Pike Place** — 2-1 "Market Arcade" (ride thrown salmon, dahlia bounce pads, the
@@ -20,6 +20,12 @@ TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebas
   through, diving crows), 3-3 "The Line" (a Freeze queue pulsing in a wave; awnings overhead,
   tourists' umbrellas that only open in the rain; thaw a Freeze three times for a geoduck), then
   the World 3 postcard.
+- **World 4 · Fremont** — 4-1 "Sunday Market" (market canopies are trampolines, vintage-furniture
+  stairs, ride on the shoulders of caped Solstice cyclists, bounce up to the rocket's nose), 4-2
+  "Under the Bridge" (a vertical climb up scaffold boards past roosting crows; a geoduck behind the
+  waterfall, the crows' nest at the top), 4-BOSS "The Bridge Troll" (jump his shockwaves, stomp him
+  from a pillar while he's dazed; in phase 2 a dandelion wind blows, his slams smash the pillars and
+  he lobs car husks you can stand on; win and he becomes a friend), then the World 4 postcard.
 
 Every level after 1-1 opens with a short painted cutscene the first time you enter it from the map;
 the map shows one neighbourhood at a time (◀ ▶ past the last stop to change world). See

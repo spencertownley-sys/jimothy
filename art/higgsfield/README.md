@@ -110,3 +110,20 @@ Files here are 2048 px JPEG copies of the originals.
 | 118_story_monorail.jpg | 3-2 cutscene: the crate on the monorail roof | 7d59a2da-c992-44a6-8691-2e266b2d5e33 |
 | 119_story_line.jpg | 3-3 cutscene: the line, the crate at the back door | 4a0c896e-fa33-488d-9341-1f558b1ddcba |
 | 120_postcard_center.jpg | World 3 postcard: the restaurant was fine | 26ef1169-f3e7-432d-a519-a808cfbaf734 |
+| 121_fremont_far.jpg | Fremont far layer: the green arch bridge over the canal | 6adf8a36-7bfa-4320-8205-54da6961f8eb |
+| 122_fremont_mid.jpg | Fremont mid layer: market street facades and string lights | c9a4f924-e2dd-4b1a-8bce-1804da5d2694 |
+| 123_fremont_near.jpg | Fremont near layer: market stalls, planters, bikes | 71b95b57-40ae-4348-8a4d-f473962b5f66 |
+| 124_brick_tex.jpg | 4-1 brick and market-floor tileset texture | 26a203d6-1983-48d5-b970-008a41707243 |
+| 125_canopy_furniture.jpg | market canopies (teal / orange bounce pads), stacked vintage furniture, table | 0c38c813-29ad-44ba-8251-42f98cd1c489 |
+| 126_cyclists.jpg | Solstice cyclists in rainbow capes (yellow, purple) | b2284cbc-1cc1-4b6e-80a8-d5286d9a06fb |
+| 127_fremont_props.jpg | Fremont props: signpost, big-guy statue, rocket, dinosaur hedge, dandelions | 1db87d13-32ea-4a0c-9fbe-c165eb9a65b4 |
+| 129_bridge_far.jpg | under-bridge far layer (4-2 / 4-BOSS) | dbc96796-0e91-4ec8-998c-a00be4c9e927 |
+| 130_pillars_mid.jpg | under-bridge mid layer: mossy graffiti footings | df9d9870-63fe-4c5e-9714-f0937ae75ec6 |
+| 131_concrete_tex.jpg | under-bridge concrete tileset texture | 1c785a58-f4ff-4e33-a10e-a44eea5527bf |
+| 133_hubcap_husk_rebar.jpg | hubcap door (4-2 exit), rusty car husk (troll throw), rebar, waterfall, crows’ nest | 6e31e107-7ab2-45de-82da-4acb516c08f3 |
+| 134_troll_poses.jpg | The Bridge Troll: idle, fists raised, throw, dazed (an original design) | 5f35d59c-f173-4525-b376-4bf59226ba4a |
+| 135_map_fremont.jpg | World 4 map (Fremont and the bridge) | 8778fdc0-3bfd-4380-a641-ea42c4f6d8d5 |
+| 136_story_sunday.jpg | 4-1 cutscene: Sunday market, the crate on a cargo bike | 9f49bf16-ab95-4b78-bcbb-6c7e6256e673 |
+| 137_story_bridge.jpg | 4-2 cutscene: under the bridge | b84e0f9b-ecbf-4ab3-b6ea-fbb54adf2953 |
+| 138_story_troll.jpg | 4-BOSS cutscene: the troll and the crate | 8b08321f-bb40-42ba-94c9-1ef5fb287b29 |
+| 139_postcard_fremont.jpg | World 4 postcard: a very large friend | 5f772906-c9d8-472b-a0a6-19742f615436 |
