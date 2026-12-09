@@ -53,6 +53,9 @@ export class WorldMapScene extends Phaser.Scene {
     const H = CONFIG.HEIGHT;
     this.busy = false;
     this.input_.reset();
+    // Phaser keeps the last start data when a scene is started with none (Title > Continue), so a
+    // stale focus, bus ride or toast would come back: forget it once this map closes
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.sys.settings.data = {}; });
     const save = Save.get();
     let toast = data?.toast;
     // 30 geoducks: Capitol Hill After Dark opens up, one stop past the ferry

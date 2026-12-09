@@ -34,6 +34,17 @@ test('the secret stop never traps Continue', async ({ page }) => {
   await page.waitForFunction(() => (window.__jimothy!.game.scene.getScene('WorldMap') as unknown as { world: number }).world === 4, null, { timeout: 15_000 });
   await page.waitForTimeout(300);
   expect(await mapAt(page)).toBe('4-2');
+  // wander back to world 3, then Title > Continue: the map must not reopen where it was last left
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(200);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => (window.__jimothy!.game.scene.getScene('WorldMap') as unknown as { world: number }).world === 3, null, { timeout: 15_000 });
+  await page.evaluate(() => window.__jimothy!.start('Title'));
+  await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Title'));
+  await page.evaluate(() => window.__jimothy!.game.scene.getScene('Title').scene.start('WorldMap'));
+  await page.waitForFunction(() => (window.__jimothy!.game.scene.getScene('WorldMap') as unknown as { world: number }).world === 4, null, { timeout: 15_000 });
+  await page.waitForTimeout(300);
+  expect(await mapAt(page)).toBe('4-2');
 });
 
 /** Pause > Options > Speedrun timer on: the rest of the level counts as soon as play resumes. */
