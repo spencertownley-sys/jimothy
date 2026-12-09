@@ -108,6 +108,8 @@ interface Arena {
   engaged: boolean;
   done: boolean;
   hitsAtStart: number;
+  /** picked up from the mid-fight checkpoint after a loss, so it can't count as a clean fight */
+  resumed: boolean;
   walls: Phaser.GameObjects.GameObject[];
   boss?: Enemy & { mode: string };
 }
@@ -316,6 +318,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
     this.level = loadLevel(this, def);
     this.physics.world.setBounds(0, 0, this.level.widthPx, this.level.heightPx + 600);
+    // the map's left and right edges are walls; the top and bottom stay open (pits still kill)
+    this.physics.world.setBoundsCollision(true, true, false, false);
     this.physics.world.TILE_BIAS = CONFIG.TILE_BIAS;
     this.parallax = new Parallax(this, this.level.parallaxSet);
 
@@ -486,7 +490,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
           break;
         }
         case 'arena':
-          this.arena = { rect: new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height), engaged: false, done: false, hitsAtStart: 0, walls: [] };
+          this.arena = { rect: new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height), engaged: false, done: false, hitsAtStart: 0, resumed: false, walls: [] };
           break;
         case 'bouncepad':
           this.spawnPad(r.centerX, r.bottom, getProp(obj, 'style', 'dahlia'));
@@ -589,9 +593,17 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       for (const e of this.enemies.getChildren() as Enemy[]) {
         if (e.isBoss && Phaser.Geom.Rectangle.Contains(this.arena.rect, e.x, e.y - 10)) this.arena.boss = e as Enemy & { mode: string };
       }
-      // back from a mid-fight checkpoint: the boss picks up where the fight was
-      const bossHp = this.run.checkpoint?.levelId === this.def.id ? this.run.checkpoint.bossHp : undefined;
-      if (bossHp !== undefined && this.arena.boss) this.arena.boss.hp = bossHp;
+      const cp = this.run.checkpoint?.levelId === this.def.id ? this.run.checkpoint : undefined;
+      if (cp?.bossBeaten && this.arena.boss) {
+        // already beaten this visit: the arena stays open and the boss stays gone
+        this.arena.done = true;
+        this.arena.boss.destroy();
+        this.arena.boss = undefined;
+      } else if (cp?.bossHp !== undefined && this.arena.boss) {
+        // back from a mid-fight checkpoint: the boss picks up where the fight was
+        this.arena.boss.hp = cp.bossHp;
+        this.arena.resumed = true;
+      }
     }
     // the checkpoint he already touched stays lit
     if (this.run.checkpoint?.levelId === this.def.id) {
@@ -638,8 +650,15 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
     this.updateSurfaces();
     const padUnder = this.padUnderFeet();
-    // last step's ride along a moving platform isn't his own momentum
-    this.player.body.velocity.x -= this.player.carryVx;
+    // last step's ride along a moving platform (or the wind) isn't his own momentum. If a wall
+    // stopped him, it soaked up the ride too: taking the ride off again would leave a push away
+    // from the wall he never made (running on the spot while the wind pins him), so he keeps his
+    // own speed, minus whatever of it went into the wall.
+    const carry = this.player.carryVx;
+    const pbv = this.player.body;
+    const walled = carry !== 0 && pbv.velocity.x * carry <= 0 && (carry < 0 ? pbv.blocked.left : pbv.blocked.right);
+    if (walled) pbv.velocity.x = carry < 0 ? Math.max(0, this.player.ownVx) : Math.min(0, this.player.ownVx);
+    else pbv.velocity.x -= carry;
     this.player.carryVx = 0;
     this.player.fixedUpdate(this.input_, dtMs);
     // jumping off a bounce pad you're standing on is the big launch (sprint-jump off the scooter)
@@ -1380,10 +1399,13 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     // Loyalty Star drops where the goose stood
     this.powerups.add(new PowerUp(this, boss.x, boss.y - 60, 'star', false));
     // the third geoduck for a clean fight (the hidden arena block is the fallback)
-    if (this.player.hitsTaken === a.hitsAtStart && !this.run.geoducksFound[2]) {
+    if (!a.resumed && this.player.hitsTaken === a.hitsAtStart && !this.run.geoducksFound[2]) {
       this.geoducks.add(new Geoduck(this, a.rect.centerX, a.rect.y + CONFIG.TILE * 6, 2));
       this.toast('Not a scratch!');
     }
+    // a loss after this picks up on the far side of the fight, with the boss still beaten
+    const x = a.rect.right - 2 * CONFIG.TILE;
+    this.run.checkpoint = { levelId: this.def.id, x, y: this.groundYAt(x), bossBeaten: true };
   }
 
   /** Herschel's fans: camera flashes popping around the joke screen. */

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
+import { Save } from '../core/save/Save';
 import { levelById } from '../levels/LevelDef';
 import { COLORS, uiText } from '../ui/text';
 
@@ -51,7 +52,7 @@ export class LevelClearScene extends Phaser.Scene {
         AudioManager.sfx('ticket');
         const hole = this.add.circle(240, -100, 22, 0x1f3a33);
         ticket.add(hole);
-        this.cameras.main.shake(120, 0.004);
+        if (!Save.get().options.reduceMotion) this.cameras.main.shake(120, 0.004);
         this.tickStats(stats);
       },
     });
