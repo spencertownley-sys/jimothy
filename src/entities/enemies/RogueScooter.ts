@@ -31,6 +31,12 @@ export class RogueScooter extends Enemy {
     switch (this.mode) {
       case 'parked':
         this.body.setVelocity(0, 0);
+        // Already behind him (a checkpoint or a door put him past it): it never fires, or it
+        // would honk and ram him from behind on every respawn.
+        if (ctx.player.x >= this.x) {
+          this.destroy();
+          return;
+        }
         if (ctx.player.x > this.x - p.triggerPx && ctx.player.fsm !== 'Dead') {
           this.mode = 'horn';
           this.hornMs = p.hornMs;
