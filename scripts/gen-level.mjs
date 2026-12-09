@@ -1453,7 +1453,7 @@ console.log('maps written: 5-1, 5-2');
   c.obj('checkpoint', 200, 10, { w: 1, h: 2, name: 'cp2' });
   c.obj('enemy:crow', 205, 11, { props: { dir: -1 } });
   // Screen 9: an island in a gap, a bubble tea on it, a gull above
-  c.solid(216, 218, 12);
+  c.solid(214, 219, 12);
   tea(217);
   c.obj('enemy:seagull', 220, 5, { props: { dir: -1 } });
   c.solid(224, 299, 12);
@@ -1462,13 +1462,14 @@ console.log('maps written: 5-1, 5-2');
   c.prop('neonmic', 238, 7, { h: 2.6, w: 1.8, ...A });
   c.obj('enemy:crow', 244, 11, { props: { dir: -1 } });
   // Screens 10-11: the karaoke bar. The Crow DJ on the stage; waves roll across the dance floor.
-  c.prop('karaoke', 273, 11, { h: 9.6, w: 21, ...A });
+  // the painted stage in the backdrop lines up with the stage ledge the DJ stands on
+  c.prop('karaoke', 281, 11, { h: 8.6, w: 20.3, dx: 0.3, ...A });
   c.obj('arena', 254, 0, { w: 36, h: 12 });
   c.prop('discoball', 268, 2, { h: 2, w: 2, ...A });
   c.obj('qblock', 262, 8, { props: { item: 'geoduck:2', hidden: true } });
-  // the stage is three high: a bubble tea on the dance floor is the only way up
+  // the stage is three high (jump up through it, or bounce off the bubble tea)
   tea(277, 'taro');
-  c.block(281, 289, 9, 11);
+  c.ghost(281, 289, 9);
   c.prop('djbooth', 288, 8, { h: 3.2, w: 4.6, ...A });
   c.obj('enemy:crowdj', 285, 8, { props: { floor: 12, left: 255, emit: 281 } });
   c.lattes([292, 293, 294], 10);

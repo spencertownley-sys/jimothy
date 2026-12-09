@@ -31,6 +31,11 @@ TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebas
   backs; a car deck where nobody may feed Jimothy; a goose rematch on the sun deck), 5-2 "Home"
   (a quiet forest path at dusk, friendly crows dropping lattes, an empty last ? block, Mom at the
   new cedar), then the ending and the end credits.
+- **Secret · Capitol Hill After Dark** — opens on the map once you've found 30 geoducks (step right
+  off the ferry map). Neon streets, giant bubble teas that bounce like trampolines, a cone fountain,
+  a rainbow crosswalk that keeps Jimothy invincible for as long as he's on it, the queue outside the
+  club, and the karaoke bar's Crow DJ: jump his low sound waves, stay down under the high ones, and
+  stomp him when he gets dizzy. Then a postcard.
 
 Every level after 1-1 opens with a short painted cutscene the first time you enter it from the map;
 the map shows one neighbourhood at a time (◀ ▶ past the last stop to change world). See

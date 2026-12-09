@@ -836,7 +836,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const h = 20;
     // the bouncy surface: the dahlia heads, the scooter deck, the top of a market canopy
     const surface = style === 'dahlia' ? 0.18 : style.startsWith('canopy') || style.startsWith('bubbletea') ? 0.06 : 0.35;
-    b.setSize(img.width * 0.8, h, false).setOffset(img.width * 0.1, img.height * surface);
+    // a bubble tea's whole lid is bouncy (it's narrow and up high: no need to land dead centre)
+    const wide = style.startsWith('bubbletea') ? 1.1 : 0.8;
+    b.setSize(img.width * wide, h, false).setOffset(img.width * (1 - wide) / 2, img.height * surface);
     b.checkCollision.down = false;
     b.checkCollision.left = false;
     b.checkCollision.right = false;

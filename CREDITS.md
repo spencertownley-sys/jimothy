@@ -23,10 +23,12 @@
   - World 5 The Ferry, 5-1 Walk-On Passenger — "Let It Go (Instrumental Version)", Pastis
   - 5-2 Home (and the ending) — "Pirates And Princesses", Johannes Bornlöf
   - End credits — "Brother John's Farewell", Brightarm Orchestra
+  - Secret level, Capitol Hill After Dark — "Catch Up", Falcon Dives
+  - Crow DJ fight (and the secret postcard) — "When You Move (Instrumental Version)", Stonekeepers
 - Sound effects — Epidemic Sound library (jump, latte, stomp, power-up, hurt, block, brick, death,
   fanfare, seagull, drain, 1-up, geoduck, checkpoint bell, cone boing, menu clicks, chainsaw,
   truck, goose honk, splash, Freeze ice pulse, scooter horn, pig oink, crow caw, elevator bell,
-  salmon whoosh, fountain geyser, troll slam, car-husk crunch, wind gust, ship's horn); anything else
+  salmon whoosh, fountain geyser, troll slam, car-husk crunch, wind gust, ship's horn, record scratch, bass drop); anything else
   is synthesized in `src/core/audio/AudioManager.ts`
 - Licence check before a public release: confirm the Epidemic Sound plan covers use inside a
   distributed game, not only in videos / social content.

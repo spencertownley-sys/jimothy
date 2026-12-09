@@ -147,3 +147,14 @@ Files here are 2048 px JPEG copies of the originals.
 | 159_credits_bg.jpg | end credits backdrop: the skyline in the rain | 07c0e56d-572d-4454-8216-d7b9a99ffcd2 |
 | 160_story_cedar.jpg | ending: the new cedar under Rainier (regen of a three-panel attempt) | 6671116b-2cdb-44a8-9233-303ad13ce519 |
 | 161_cars.jpg | car-deck cars: hatchback and pickup (no badges) | 6035dcaf-b4af-4f49-ab32-351c72541cfb |
+| 162_capitol_far.jpg | secret far layer: Capitol Hill rooftops at night, downtown and the tower beyond | 481257b2-33a7-4947-ae86-71bf9489ba14 |
+| 163_capitol_mid.jpg | secret mid layer: neon storefronts (bubble tea, karaoke, records) | bb3030a1-6466-4541-ba58-7f383ea8114a |
+| 164_capitol_near.jpg | secret near layer: poster-covered lamp posts, bike racks, planters | 7a9e268e-bacf-4890-bc22-7788c472622f |
+| 165_sidewalk_tex.jpg | secret tileset texture: wet neon sidewalk over old brick | 96ae78a3-c323-48e9-8dea-7af14ab2fe22 |
+| 166_capitol_props.jpg | giant bubble teas (bounce pads), the cone fountain, neon mic, disco ball, sound wave | 203c1c8a-089b-47fd-b7f9-6c30f71e8781 |
+| 167_rainbow_crosswalk.jpg | the rainbow crosswalk (flattened into a strip of street paint) | 9475c975-4e90-4371-8eba-22fcff9e565b |
+| 168_crow_dj.jpg | the Crow DJ: bobbing, scratching, dizzy; the DJ booth (an original design) | 1319a18b-de83-4c22-8c3f-7263fa748c4e |
+| 169_karaoke_stage.jpg | the karaoke bar backdrop behind the Crow DJ’s arena | 4d9cc80a-b957-41fa-8e1c-e728f9021dae |
+| 170_map_capitol.jpg | secret map (Capitol Hill at night) | c2fb0de4-2362-4844-9ff0-1cc103a7b496 |
+| 171_story_capitol.jpg | secret cutscene: the neon street, the crow on the karaoke sign | b6d5b036-73e3-4a0e-98d0-210ad176c3fc |
+| 172_postcard_secret.jpg | secret postcard: Jimothy and the Crow DJ on stage | e99d22e1-6cda-4a53-b091-7f4f1f7d6348 |
