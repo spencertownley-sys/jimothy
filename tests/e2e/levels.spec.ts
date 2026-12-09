@@ -2,10 +2,11 @@ import { expect, test } from '@playwright/test';
 
 /**
  * Respawning at a checkpoint must not drop Jimothy into an ambush: a parked Rogue E-Scooter he
- * has already passed never fires (Capitol Hill cp1 sits 24 tiles past one), and the 4-1
- * checkpoint is out of the runaway cart's charge range. He stands still for 3 s and lives.
+ * has already passed never fires (Capitol Hill cp1 sits 24 tiles past one), the one ahead of
+ * 2-2's cp1 waits until he walks on, and the 4-1 checkpoint is out of the runaway cart's charge
+ * range. He stands still for 3 s and lives.
  */
-for (const [levelId, x, y] of [['S', 4248, 576], ['4-1', 8040, 576]] as const) {
+for (const [levelId, x, y] of [['S', 4248, 576], ['4-1', 8040, 576], ['2-2', 3480, 1248]] as const) {
   test(`${levelId}: standing still after a checkpoint respawn is safe`, async ({ page }) => {
     await page.goto('/?nosw');
     await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Title'), null, { timeout: 30_000 });

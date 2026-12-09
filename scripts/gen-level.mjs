@@ -681,7 +681,8 @@ writeFileSync(join(OUT, '1-1-bonus.tmj'), JSON.stringify(b.toJSON()));
   // Joke screen: a tourist's selfie with the gum (gum wall backdrop, no collision).
   g.gumDecor(83, 92, 22, 25);
   g.prop('tourist', 87, 25, { h: 2.2 });
-  g.obj('enemy:scooter', 87, 25);
+  // parked past the stage door, so it honks once he walks on: a respawn at cp1 (72) gets a breather
+  g.obj('enemy:scooter', 96, 25);
   g.obj('enemy:cone', 90, 25);
   g.obj('enemy:slug', 93, 25, { props: { dir: -1 } });
   // The courtyard: climb back up on fire-escape landings (3 rows apart).
