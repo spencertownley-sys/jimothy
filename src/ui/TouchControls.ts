@@ -2,6 +2,8 @@ import { Haptics } from '../core/haptics';
 import { getInput } from '../core/input';
 import type { InputKey } from '../core/input/InputState';
 import { AudioManager } from '../core/audio/AudioManager';
+import { Save } from '../core/save/Save';
+import { DEFAULT_TOUCH_UI } from '../core/save/SaveV1';
 import { dpadKeys } from './dpad';
 
 /** True on phones/tablets, or when forced via ?touch=1 for desktop testing. */
@@ -14,8 +16,11 @@ export function wantsTouchControls(): boolean {
 const CSS = `
 .jt-shell { display: flex; width: 100%; height: 100%; align-items: stretch; background: #10201c; }
 .jt-shell > #game { flex: 1 1 auto; min-width: 0; height: 100%; }
+.jt-shell.is-swapped { flex-direction: row-reverse; }
+.jt-shell.is-swapped .jt-left { border-right: 0; border-left: 3px solid #2a1a0e; }
+.jt-shell.is-swapped .jt-right { border-left: 0; border-right: 3px solid #2a1a0e; }
 .jt-panel {
-  flex: 0 0 clamp(128px, 18vw, 210px); position: relative; display: flex; flex-direction: column;
+  flex: 0 0 calc(clamp(128px, 18vw, 210px) * var(--jt-size, 1)); position: relative; display: flex; flex-direction: column;
   align-items: center; justify-content: space-between; box-sizing: border-box;
   background: #14271f url("assets/ui/panel.jpg") center / cover;
   box-shadow: inset 0 0 24px rgba(0,0,0,.55);
@@ -30,24 +35,141 @@ const CSS = `
   -webkit-tap-highlight-color: transparent; touch-action: none;
 }
 .jt-btn.is-down { transform: scale(.9) translateY(2px); filter: brightness(1.25) drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
-.jt-pause { width: 46%; max-width: 64px; background-image: url("assets/ui/btn_pause.png"); }
-.jt-dpad { width: 96%; max-width: 200px; background-image: url("assets/ui/dpad.png"); margin-bottom: 6%; }
+.jt-pause { width: 46%; max-width: calc(64px * var(--jt-size, 1)); background-image: url("assets/ui/btn_pause.png"); }
+.jt-dpad { width: 96%; max-width: calc(200px * var(--jt-size, 1)); background-image: url("assets/ui/dpad.png"); margin-bottom: 6%; }
 .jt-dpad.d-left { transform: perspective(300px) rotateY(-14deg); }
 .jt-dpad.d-right { transform: perspective(300px) rotateY(14deg); }
 .jt-dpad.d-down { transform: perspective(300px) rotateX(-14deg); }
 .jt-dpad.d-up { transform: perspective(300px) rotateX(14deg); }
-.jt-jump { width: 82%; max-width: 168px; background-image: url("assets/ui/btn_jump.png"); }
+.jt-jump { width: 82%; max-width: calc(168px * var(--jt-size, 1)); background-image: url("assets/ui/btn_jump.png"); }
 .jt-row { display: flex; width: 100%; justify-content: space-between; align-items: flex-end; margin-bottom: 4%; }
-.jt-a { width: 50%; max-width: 104px; background-image: url("assets/ui/btn_a.png"); margin-top: -8%; }
-.jt-b { width: 46%; max-width: 96px; background-image: url("assets/ui/btn_b.png"); margin-top: 18%; }
-.jt-spacer { flex: 1 1 auto; }
+.jt-a { width: 50%; max-width: calc(104px * var(--jt-size, 1)); background-image: url("assets/ui/btn_a.png"); margin-top: -8%; }
+.jt-b { width: 46%; max-width: calc(96px * var(--jt-size, 1)); background-image: url("assets/ui/btn_b.png"); margin-top: 18%; }
+.jt-spacer { flex: 1 1 0; min-height: 0; }
+.jt-group { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .jt-btn { position: relative; }
+/* a bigger target than the painted button: thumbs land a little off-centre */
+.jt-btn::after { content: ""; position: absolute; inset: -14px; }
+.jt-shell.is-editing .jt-group { outline: 3px dashed #f4b860; outline-offset: 4px; border-radius: 12px; cursor: grab; }
+.jt-edit {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
+  background: rgba(16, 32, 28, .94); color: #f3ead8; border: 3px solid #8a6a40; border-radius: 14px;
+  padding: 16px 18px; font: 600 16px/1.4 system-ui, sans-serif; display: grid; gap: 10px; width: min(360px, 60vw);
+}
+.jt-edit p { margin: 0; }
+.jt-edit .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.jt-edit button { font: 700 16px system-ui, sans-serif; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; border: 2px solid #8a6a40; background: #233b31; color: #f3ead8; }
+.jt-edit button.done { background: #f4a53c; color: #1a1208; border-color: #f4a53c; }
 /* iPhone haptics: a real iOS switch, invisible, under the thumb (see nativeTick) */
 .jt-tick { position: absolute; inset: 0; opacity: 0.01; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .jt-tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
 `;
 
 const DIRS: readonly InputKey[] = ['left', 'right', 'down', 'jump'];
+
+interface Layout {
+  shell: HTMLElement;
+  left: HTMLElement;
+  right: HTMLElement;
+  dpadAbove: HTMLElement;
+  dpadBelow: HTMLElement;
+  jumpAbove: HTMLElement;
+  jumpBelow: HTMLElement;
+  dpadGroup: HTMLElement;
+  jumpGroup: HTMLElement;
+}
+let layout: Layout | null = null;
+let editing = false;
+
+/** Applies the saved size, side and thumb positions (Options → Controls → Arrange touch controls). */
+export function applyTouchLayout(): void {
+  if (!layout) return;
+  const t = Save.get().options.touchUi;
+  layout.shell.style.setProperty('--jt-size', String(t.size));
+  layout.shell.classList.toggle('is-swapped', t.swap);
+  layout.dpadAbove.style.flexGrow = String(t.dpadY);
+  layout.dpadBelow.style.flexGrow = String(1 - t.dpadY);
+  layout.jumpAbove.style.flexGrow = String(t.jumpY);
+  layout.jumpBelow.style.flexGrow = String(1 - t.jumpY);
+}
+
+/**
+ * Arrange mode: the buttons stop sending input, the d-pad and Jump groups can be dragged up and
+ * down their panels, and a small panel over the game offers size, side swap, reset and Done.
+ */
+export function editTouchLayout(onDone: () => void): void {
+  const l = layout;
+  if (!l) {
+    onDone();
+    return;
+  }
+  editing = true;
+  getInput().touch.clear();
+  const opts = Save.get().options;
+  const t = opts.touchUi;
+  l.shell.classList.add('is-editing');
+  const box = document.createElement('div');
+  box.className = 'jt-edit';
+  box.innerHTML = `<p>Drag the d-pad and the Jump button up or down to where your thumbs rest.</p>
+    <div class="row"><span>Size</span><button data-act="smaller" aria-label="Smaller">−</button><button data-act="bigger" aria-label="Bigger">+</button></div>
+    <div class="row"><button data-act="swap">Swap sides</button><button data-act="reset">Reset</button><button data-act="done" class="done">Done</button></div>`;
+  document.body.appendChild(box);
+  const clickHandler = (e: Event): void => {
+    const act = (e.target as HTMLElement).closest('button')?.dataset.act;
+    if (!act) return;
+    if (act === 'smaller') t.size = Math.max(0.75, Math.round((t.size - 0.1) * 100) / 100);
+    if (act === 'bigger') t.size = Math.min(1.3, Math.round((t.size + 0.1) * 100) / 100);
+    if (act === 'swap') t.swap = !t.swap;
+    if (act === 'reset') Object.assign(t, DEFAULT_TOUCH_UI);
+    applyTouchLayout();
+    if (act === 'done') finish();
+  };
+  box.addEventListener('click', clickHandler);
+  const drags: [HTMLElement, HTMLElement, 'dpadY' | 'jumpY'][] = [
+    [l.dpadGroup, l.left, 'dpadY'],
+    [l.jumpGroup, l.right, 'jumpY'],
+  ];
+  const cleanups: (() => void)[] = [];
+  for (const [grp, pnl, field] of drags) {
+    let id: number | null = null;
+    const down = (e: PointerEvent): void => {
+      if (!editing) return;
+      id = e.pointerId;
+      grp.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    };
+    const move = (e: PointerEvent): void => {
+      if (e.pointerId !== id) return;
+      const r = pnl.getBoundingClientRect();
+      const g = grp.getBoundingClientRect();
+      const free = Math.max(1, r.height - g.height - 40);
+      t[field] = Math.min(1, Math.max(0, (e.clientY - r.top - g.height / 2 - 20) / free));
+      applyTouchLayout();
+    };
+    const up = (e: PointerEvent): void => {
+      if (e.pointerId === id) id = null;
+    };
+    grp.addEventListener('pointerdown', down, { capture: true });
+    grp.addEventListener('pointermove', move);
+    grp.addEventListener('pointerup', up);
+    grp.addEventListener('pointercancel', up);
+    cleanups.push(() => {
+      grp.removeEventListener('pointerdown', down, { capture: true });
+      grp.removeEventListener('pointermove', move);
+      grp.removeEventListener('pointerup', up);
+      grp.removeEventListener('pointercancel', up);
+    });
+  }
+  function finish(): void {
+    editing = false;
+    l!.shell.classList.remove('is-editing');
+    box.remove();
+    for (const c of cleanups) c();
+    Save.commit();
+    getInput().touch.clear();
+    onDone();
+  }
+}
 
 /**
  * Builds the off-screen controller: two wooden side panels with Higgsfield-painted buttons,
@@ -70,10 +192,13 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
 
   const touch = getInput().touch;
 
-  // left: pause on top, d-pad at thumb height
+  // left: pause on top, d-pad at thumb height (where is up to the player: Options → Controls)
   const pause = button('jt-btn jt-pause', 'Pause');
   const dpad = button('jt-btn jt-dpad', 'Direction pad');
-  left.append(pause, spacer(), dpad);
+  const dpadGroup = group(dpad);
+  const dpadAbove = spacer();
+  const dpadBelow = spacer();
+  left.append(pause, dpadAbove, dpadGroup, dpadBelow);
   holdButton(pause, 'start', 'pause');
   dpadControl(dpad);
 
@@ -84,7 +209,12 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
   const b = button('jt-btn jt-b', 'B: sprint');
   const a = button('jt-btn jt-a', 'A: throw');
   row.append(b, a);
-  right.append(spacer(), jump, row);
+  const jumpGroup = group(jump, row);
+  const jumpAbove = spacer();
+  const jumpBelow = spacer();
+  right.append(jumpAbove, jumpGroup, jumpBelow);
+  layout = { shell, dpadAbove, dpadBelow, jumpAbove, jumpBelow, dpadGroup, jumpGroup, left, right };
+  applyTouchLayout();
   for (const el of [pause, dpad, jump, a, b]) nativeTick(el);
   holdButton(jump, 'jump', 'jumpButton');
   holdButton(a, 'a', 'aButton');
@@ -98,6 +228,13 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
     const el = document.createElement('div');
     el.className = cls;
     el.addEventListener('contextmenu', (e) => e.preventDefault());
+    return el;
+  }
+
+  function group(...children: HTMLElement[]): HTMLDivElement {
+    const el = document.createElement('div');
+    el.className = 'jt-group';
+    el.append(...children);
     return el;
   }
 
@@ -152,6 +289,7 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (editing) return;
       firstTouch();
       // a touch is already captured to what it landed on (the tick switch); capturing it to the
       // button instead would send the click there and the switch would never toggle
@@ -202,6 +340,7 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (editing) return;
       firstTouch();
       pointer = e.pointerId;
       keys = [];

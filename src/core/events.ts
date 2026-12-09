@@ -8,6 +8,10 @@ export interface HudState {
   geoducks: boolean[];
   timeMs: number;
   power: string;
+  /** Assist: extra hearts left this life */
+  shield?: number;
+  /** Assist: lives never run out */
+  infiniteLives?: boolean;
 }
 
 export interface BossState {
@@ -22,6 +26,8 @@ export const bus = new Phaser.Events.EventEmitter();
 export const EV = {
   HUD_UPDATE: 'hud:update',
   HUD_TOAST: 'hud:toast',
+  /** a first-play tutorial line (string), or '' to clear it */
+  HUD_HINT: 'hud:hint',
   HUD_POWER: 'hud:power',
   HUD_SHOW: 'hud:show',
   /** mini-boss health: `{ name, hp, max }`, or null to hide */
