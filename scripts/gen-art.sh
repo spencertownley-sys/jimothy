@@ -256,7 +256,12 @@ convert $HF/16_bg_near.jpg -alpha set -fuzz 8% -fill none \
   -draw "matte 2,2 floodfill" -draw "matte 2045,2 floodfill" -resize x260 -modulate 62,70 $TMP/near.png
 mirror $TMP/near.png $BG/bg_ballard_near.png
 # title key art + world map backdrop (both from the concept set)
-convert $C/23_title_key_art_v3.jpg -resize 1280x720^ -gravity center -extent 1280x720 -quality 85 $BG/title_keyart.jpg
+# the title is a short painted loop of that key art (rain, puddles, Jimothy looking around); the
+# still shown while it streams in is the loop's own first frame, so the fade between them is seamless
+cp $HF/210_title_loop.mp4 $BG/title_loop.mp4
+ffmpeg -v error -y -i $HF/210_title_loop.mp4 -an -c:v libvpx-vp9 -b:v 0 -crf 30 -row-mt 1 -deadline good -cpu-used 2 $BG/title_loop.webm
+ffmpeg -v error -y -i $HF/210_title_loop.mp4 -vframes 1 -q:v 2 $TMP/title_first.png
+convert $TMP/title_first.png -resize 1280x720 -quality 85 $BG/title_keyart.jpg
 convert $C/03_bg_world1_ballard.jpg -resize 1280x720^ -gravity center -extent 1280x720 -blur 0x6 -modulate 70,80 -quality 80 $BG/worldmap.jpg
 # ---- Touch controller (DOM panels beside the game, not over it) -----------------------
 UI=public/assets/ui; mkdir -p $UI
