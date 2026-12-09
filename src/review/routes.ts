@@ -161,6 +161,39 @@ function rideOrca(col: number, standCol: number, offCol: number, landCol: number
   ];
 }
 
+/**
+ * Secret level: run up to a giant bubble tea from `standCol`, bounce (holding jump) and steer to
+ * land at `landCol`. The tea keeps bouncing him, so the hop ends when the bounce launches.
+ */
+const teaBounce = (standCol: number, teaCol: number, landCol: number, note?: string): RouteCmd[] => [
+  { to: standCol, tol: 8, noJump: true, note },
+  // hold jump onto the lid: that's the big bounce (a soft one doesn't count, go again)
+  { jump: 300, to: teaCol, keep: true, done: (gs) => gs.player.body.velocity.y < -1000 },
+  { to: landCol, air: true, holdJump: true, sprint: true },
+  { to: landCol, noJump: true },
+];
+
+/**
+ * Secret level, the Crow DJ: bounce off the bubble tea at `teaCol` up onto the stage (left end,
+ * clear of the DJ), wait there for him to get dizzy after a volley, then drop on his head.
+ */
+function djRound(note: string, teaCol: number, standCol: number): RouteCmd[] {
+  const dj = (gs: GameScene): number => (gs.reviewBoss()?.x ?? gs.player.x) / T - 0.5;
+  const alive = (gs: GameScene): boolean => gs.reviewBoss() !== undefined;
+  const dazed = (gs: GameScene): boolean => { const b = gs.reviewBoss(); return !b || b.mode === 'dazed'; };
+  const onStage = (gs: GameScene): boolean => gs.player.body.bottom < 9.5 * T;
+  const round: RouteCmd[] = [
+    { to: teaCol - 2.2, tol: 10, noJump: true, when: (gs) => !onStage(gs), note },
+    // (the tea keeps bouncing him, so this step ends when the bounce launches, not on landing)
+    { jump: 300, to: teaCol, keep: true, done: (gs) => gs.player.body.velocity.y < -1000 || onStage(gs), when: (gs) => !onStage(gs) },
+    { to: standCol, air: true, holdJump: true, when: (gs) => !onStage(gs) },
+    { to: standCol, tol: 8, noJump: true },
+    { until: (gs) => dazed(gs) || !onStage(gs), max: 9000 },
+    { jump: 300, to: dj, sprint: true, done: (gs) => gs.player.lastGrounded, when: (gs) => onStage(gs) && dazed(gs), note: 'Dizzy! Stomp him' },
+  ];
+  return round.map((c) => ({ ...c, when: (gs: GameScene) => alive(gs) && (c.when?.(gs) ?? true) }));
+}
+
 export const ROUTES: Record<string, RouteCmd[]> = {
   '1-1': [
     { note: 'Welcome to Ballard: run right' },
@@ -543,6 +576,40 @@ export const ROUTES: Record<string, RouteCmd[]> = {
     { jump: 300 },
     { wait: 1200 },
     { to: 125, note: 'Mom is waiting at the new cedar. Into the hollow' },
+  ],
+  S: [
+    { note: 'Capitol Hill After Dark: the secret stop (30 geoducks)' },
+    { to: 9, note: 'Teriyaki in the ? block' },
+    { jump: 300 },
+    { wait: 650 },
+    ...teaBounce(30.4, 32, 40.5, 'Bubble teas bounce like trampolines: launch over the gaps'),
+    ...teaBounce(42.4, 44, 54),
+    { to: 66, note: 'Crows, cones and a scooter' },
+    ...teaBounce(68.4, 70, 76, 'The cone fountain: a bubble-tea bounce, Geoduck #1 over its tip'),
+    { to: 98, note: 'The rainbow crosswalk: invincible for as long as you\u2019re on it' },
+    ...teaBounce(116.4, 118, 118, 'Geoduck #2, way up over the crosswalk'),
+    { to: 146, note: 'Rain Jacket in the ? block' },
+    { jump: 300 },
+    { wait: 650 },
+    { to: 169.4, tol: 8, noJump: true, note: 'The queue outside the club: over their heads on the fire escapes' },
+    { jump: 300, to: 172 },
+    { to: 173.4, tol: 6, noJump: true },
+    { jump: 300, to: 180, sprint: true },
+    { to: 186.4, tol: 6, noJump: true },
+    { jump: 300, to: 190, sprint: true },
+    { to: 196.4, tol: 6, noJump: true },
+    { jump: 300, to: 200, sprint: true },
+    { to: 214.8, note: 'A bubble tea on an island over the gap' },
+    ...teaBounce(215.2, 217, 226),
+    { to: 248, note: 'The karaoke bar' },
+    { to: 262, note: 'A hidden block behind the bar: Geoduck #3' },
+    { jump: 300 },
+    { to: 266, noJump: true, note: 'Geoduck #3 pops out on top: a running jump onto it' },
+    { to: 264.4, sprint: true, noJump: true, tol: 20 },
+    { jump: 300, to: 262.2, sprint: true },
+    ...djRound('The Crow DJ: bounce up onto the stage and wait for the beat to drop', 277, 281.6),
+    ...[1, 2, 3, 4, 5, 6, 7].flatMap(() => djRound('Again', 277, 281.6)),
+    { to: 296, note: 'The night bus home' },
   ],
   '1-1-bonus': [
     { note: 'Storm Drain: lattes along the pipes' },

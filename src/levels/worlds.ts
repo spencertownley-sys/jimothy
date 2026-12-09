@@ -102,6 +102,20 @@ export const WORLDS: Record<number, WorldDef> = {
       'bg:water': 'backgrounds/water.png',
     },
   },
+  // the secret stop: opens on the map once you've found 30 geoducks
+  6: {
+    id: 6,
+    name: 'CAPITOL HILL',
+    mapBg: 'bg:map_capitol',
+    atlases: ['capitol'],
+    images: {
+      'tiles:capitol': 'tilesets/capitol.png',
+      'bg:capitol_far': 'backgrounds/bg_capitol_far.jpg',
+      'bg:capitol_mid': 'backgrounds/bg_capitol_mid.png',
+      'bg:capitol_near': 'backgrounds/bg_capitol_near.png',
+      'bg:map_capitol': 'backgrounds/map_capitol.jpg',
+    },
+  },
 };
 
 export function worldOf(levelId: string | undefined): WorldDef {

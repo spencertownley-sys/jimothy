@@ -76,7 +76,7 @@ const VEHICLES: Record<string, { sink: number; deck: number; leave: 'right' | 'd
 
 /** Worlds 4 and 5 keep their sprites in their own atlases, loaded when you get there. */
 function atlasWith(scene: Phaser.Scene, frame: string): string | undefined {
-  return ['blocks', 'fremont', 'ferry'].find((a) => scene.textures.exists(a) && scene.textures.get(a).has(frame));
+  return ['blocks', 'fremont', 'ferry', 'capitol'].find((a) => scene.textures.exists(a) && scene.textures.get(a).has(frame));
 }
 
 interface Pad {
@@ -195,6 +195,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   /** 5-1: the deck rolls gently (camera tilt); 0 = off */
   private tiltDeg = 0;
   private tiltMs = 0;
+  /** Capitol Hill: the rainbow crosswalk. Standing anywhere on it, Jimothy is invincible. */
+  private rainbows: { rect: Phaser.Geom.Rectangle; inside: boolean }[] = [];
   /** 5-2: friendly crows that fly over and drop lattes once Jimothy gets near */
   private latteCrows: { x: number; y: number; ground: number; done: boolean }[] = [];
   private bonfires!: Phaser.Physics.Arcade.StaticGroup;
@@ -275,6 +277,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.tiltDeg = 0;
     this.tiltMs = 0;
     this.latteCrows = [];
+    this.rainbows = [];
     this.cameras.main.setRotation(0).setZoom(1);
     this.waters = [];
     this.slimes = [];
@@ -480,6 +483,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         case 'tilt':
           if (!Save.get().options.reduceMotion && !this.review) this.tiltDeg = getProp(obj, 'deg', 2);
           break;
+        case 'rainbow':
+          this.rainbows.push({ rect: new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height), inside: false });
+          break;
         case 'lattecrow':
           this.latteCrows.push({ x: r.centerX, y: r.y, ground: r.bottom, done: false });
           break;
@@ -609,6 +615,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.updateWind();
     this.updateTilt(dtMs);
     this.updateLatteCrows();
+    this.updateRainbows();
     this.updatePig(dtMs);
     for (const g of this.geysers) g.fixedUpdate(dtMs, this.player);
     this.updateRain(dtMs);
@@ -828,13 +835,16 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const b = img.body as Phaser.Physics.Arcade.StaticBody;
     const h = 20;
     // the bouncy surface: the dahlia heads, the scooter deck, the top of a market canopy
-    const surface = style === 'dahlia' ? 0.18 : style.startsWith('canopy') ? 0.06 : 0.35;
-    b.setSize(img.width * 0.8, h, false).setOffset(img.width * 0.1, img.height * surface);
+    const surface = style === 'dahlia' ? 0.18 : style.startsWith('canopy') || style.startsWith('bubbletea') ? 0.06 : 0.35;
+    // a bubble tea's whole lid is bouncy (it's narrow and up high: no need to land dead centre)
+    const wide = style.startsWith('bubbletea') ? 1.1 : 0.8;
+    b.setSize(img.width * wide, h, false).setOffset(img.width * (1 - wide) / 2, img.height * surface);
     b.checkCollision.down = false;
     b.checkCollision.left = false;
     b.checkCollision.right = false;
     const scooter = frame === 'scooter_pad';
-    const canopy = frame.startsWith('canopy');
+    // a giant bubble tea bounces like a market canopy
+    const canopy = frame.startsWith('canopy') || frame.startsWith('bubbletea');
     this.pads.push({
       img,
       big: scooter ? CONFIG.BOUNCE.SCOOTER : canopy ? CONFIG.BOUNCE.CANOPY : CONFIG.BOUNCE.DAHLIA,
@@ -973,6 +983,26 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const a = Math.sin((this.tiltMs / 5000) * Math.PI * 2) * Phaser.Math.DegToRad(this.tiltDeg);
     // zoom in just enough that the rotated view never shows past the level's edges
     this.cameras.main.setRotation(a).setZoom(1 + Math.abs(Math.sin(Phaser.Math.DegToRad(this.tiltDeg))) * 1.9);
+  }
+
+  /**
+   * The rainbow crosswalk: a Flannel strip. While Jimothy is on it the Flannel never runs out
+   * (plough through everything); step off and it fades a moment later.
+   */
+  private updateRainbows(): void {
+    const p = this.player;
+    for (const rb of this.rainbows) {
+      const inside = p.fsm !== 'Dead' && Phaser.Geom.Rectangle.Contains(rb.rect, p.x, p.body.bottom - 4);
+      if (inside) {
+        if (!rb.inside && p.flannelMs <= 0) {
+          AudioManager.sfx('flannel');
+          this.onFlannel(true);
+          this.toast('Rainbow crosswalk!');
+        }
+        p.flannelMs = Math.max(p.flannelMs, 700);
+      }
+      rb.inside = inside;
+    }
   }
 
   /** 5-2: a friendly crow flaps over when Jimothy gets close and drops three lattes ahead of him. */

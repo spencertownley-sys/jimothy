@@ -1,0 +1,254 @@
+{
+ "frames": {
+  "karaoke": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 1040,
+    "h": 441
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 1040,
+    "h": 441
+   },
+   "sourceSize": {
+    "w": 1040,
+    "h": 441
+   }
+  },
+  "cone": {
+   "frame": {
+    "x": 1044,
+    "y": 2,
+    "w": 185,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 185,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 185,
+    "h": 260
+   }
+  },
+  "djbooth": {
+   "frame": {
+    "x": 1231,
+    "y": 2,
+    "w": 230,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 230,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 230,
+    "h": 160
+   }
+  },
+  "crowdj_idle": {
+   "frame": {
+    "x": 1463,
+    "y": 2,
+    "w": 142,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 142,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 142,
+    "h": 150
+   }
+  },
+  "crowdj_scratch": {
+   "frame": {
+    "x": 1607,
+    "y": 2,
+    "w": 164,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 164,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 164,
+    "h": 150
+   }
+  },
+  "bubbletea_milk": {
+   "frame": {
+    "x": 1773,
+    "y": 2,
+    "w": 84,
+    "h": 149
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 149
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 149
+   }
+  },
+  "bubbletea_taro": {
+   "frame": {
+    "x": 1859,
+    "y": 2,
+    "w": 84,
+    "h": 148
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 148
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 148
+   }
+  },
+  "crowdj_dazed": {
+   "frame": {
+    "x": 2,
+    "y": 445,
+    "w": 136,
+    "h": 139
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 136,
+    "h": 139
+   },
+   "sourceSize": {
+    "w": 136,
+    "h": 139
+   }
+  },
+  "neonmic": {
+   "frame": {
+    "x": 140,
+    "y": 445,
+    "w": 84,
+    "h": 130
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 84,
+    "h": 130
+   },
+   "sourceSize": {
+    "w": 84,
+    "h": 130
+   }
+  },
+  "discoball": {
+   "frame": {
+    "x": 226,
+    "y": 445,
+    "w": 86,
+    "h": 87
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 87
+   },
+   "sourceSize": {
+    "w": 86,
+    "h": 87
+   }
+  },
+  "soundwave": {
+   "frame": {
+    "x": 314,
+    "y": 445,
+    "w": 82,
+    "h": 76
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 82,
+    "h": 76
+   },
+   "sourceSize": {
+    "w": 82,
+    "h": 76
+   }
+  },
+  "crosswalk": {
+   "frame": {
+    "x": 398,
+    "y": 445,
+    "w": 960,
+    "h": 40
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 960,
+    "h": 40
+   },
+   "sourceSize": {
+    "w": 960,
+    "h": 40
+   }
+  }
+ },
+ "meta": {
+  "app": "jimothy/pack-atlases",
+  "version": "1",
+  "image": "capitol.png",
+  "size": {
+   "w": 1945,
+   "h": 586
+  },
+  "scale": "1"
+ }
+}

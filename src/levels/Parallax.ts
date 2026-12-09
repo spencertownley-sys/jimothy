@@ -24,6 +24,7 @@ const SETS: Record<string, ParallaxSet> = {
   troll: { sky: 0x15302f, far: 'bg:bridge_far' },
   ferry: { sky: 0xc9d4da, far: 'bg:sound_far', mid: 'bg:cabin_mid', near: 'bg:rail_near' },
   home: { sky: 0xe6b7a2, far: 'bg:island_far', mid: 'bg:cedars_mid' },
+  capitol: { sky: 0x2a1640, far: 'bg:capitol_far', mid: 'bg:capitol_mid', near: 'bg:capitol_near' },
 };
 
 interface Layer {

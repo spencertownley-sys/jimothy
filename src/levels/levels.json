@@ -255,5 +255,22 @@
     },
     "postcard": "ending",
     "after": "credits"
+  },
+  {
+    "id": "S",
+    "world": 6,
+    "name": "Capitol Hill After Dark",
+    "file": "S.tmj",
+    "music": "capitol",
+    "parallaxSet": "capitol",
+    "timeLimit": 0,
+    "autoScroll": 0,
+    "wind": 0,
+    "par": 150,
+    "map": {
+      "x": 380,
+      "y": 340
+    },
+    "postcard": "postcard-secret"
   }
 ]

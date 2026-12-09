@@ -29,6 +29,8 @@ const CREDITS = [
   '"Let It Go" — Pastis',
   '"Pirates And Princesses" — Johannes Bornlöf',
   '"Brother John\'s Farewell" — Brightarm Orchestra',
+  '"Catch Up" — Falcon Dives',
+  '"When You Move" — Stonekeepers',
   'Sound effects — Epidemic Sound',
   '',
   'Jimothy is a real, wild raccoon. Please admire from a distance.',

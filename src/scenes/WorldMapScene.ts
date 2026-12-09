@@ -10,6 +10,10 @@ import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
 import { COLORS, uiText } from '../ui/text';
 
+/** The secret stop past the ferry, and what it takes to open it. */
+const SECRET_LEVEL = 'S';
+const SECRET_GEODUCKS = 30;
+
 interface MapData {
   toast?: string;
   focus?: string;
@@ -47,6 +51,13 @@ export class WorldMapScene extends Phaser.Scene {
     this.busy = false;
     this.input_.reset();
     const save = Save.get();
+    let toast = data?.toast;
+    // 30 geoducks: Capitol Hill After Dark opens up, one stop past the ferry
+    if (!save.unlocked.includes(SECRET_LEVEL) && levelById(SECRET_LEVEL) && Save.totalGeoducks() >= SECRET_GEODUCKS) {
+      save.unlocked.push(SECRET_LEVEL);
+      Save.commit();
+      toast = `${SECRET_GEODUCKS} geoducks! A secret stop has opened past the ferry →`;
+    }
     const focus = this.focusOf(data);
     this.world = worldOf(focus).id;
     this.levels = mapLevels().filter((l) => l.world === this.world);
@@ -58,7 +69,8 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.textures.exists(wdef.mapBg)) this.add.image(W / 2, H / 2, wdef.mapBg);
     else if (this.textures.exists('bg:worldmap')) this.add.image(W / 2, H / 2, 'bg:worldmap');
     else this.cameras.main.setBackgroundColor(COLORS.cedar);
-    uiText(this, W / 2, 46, `WORLD ${this.world}  ·  ${wdef.name}`, { fontSize: 40, color: COLORS.amber }).setOrigin(0.5).setStroke(COLORS.ink, 8);
+    const banner = this.levels.some((l) => l.id === SECRET_LEVEL) ? `SECRET  ·  ${wdef.name}` : `WORLD ${this.world}  ·  ${wdef.name}`;
+    uiText(this, W / 2, 46, banner, { fontSize: 40, color: COLORS.amber }).setOrigin(0.5).setStroke(COLORS.ink, 8);
 
     // the 44's route between stops: cream dashes on a dark outline so they read over the houses
     const g = this.add.graphics();
@@ -109,7 +121,7 @@ export class WorldMapScene extends Phaser.Scene {
       this.rideBus({ x: -60, y: to.y }, to);
     }
     AudioManager.music('title');
-    if (data?.toast) this.toast(data.toast);
+    if (toast) this.toast(toast);
     if (this.scene.isActive('HUD')) this.scene.stop('HUD');
   }
 
@@ -156,6 +168,8 @@ export class WorldMapScene extends Phaser.Scene {
       if (target && Save.get().unlocked.includes(target.id)) {
         AudioManager.sfx('menu_move');
         this.scene.restart({ focus: target.id });
+      } else if (target?.id === SECRET_LEVEL) {
+        this.toast(`Something is going on past the ferry. (${Save.totalGeoducks()}/${SECRET_GEODUCKS} geoducks)`);
       }
       return;
     }
