@@ -5,6 +5,7 @@ import { getInput } from '../core/input';
 import { Save } from '../core/save/Save';
 import { GALLERY, TOTAL_GEODUCKS } from '../data/gallery';
 import { COLORS, uiText } from '../ui/text';
+import { wantsTouchControls } from '../ui/TouchControls';
 
 const COLS = 4;
 const CW = 216;
@@ -20,6 +21,7 @@ export class GalleryScene extends Phaser.Scene {
   private index = 0;
   private frames: Phaser.GameObjects.Rectangle[] = [];
   private viewer?: Phaser.GameObjects.Container;
+  private gridHint?: Phaser.GameObjects.Text;
   private viewing = -1;
 
   constructor() {
@@ -63,7 +65,7 @@ export class GalleryScene extends Phaser.Scene {
       } else {
         this.add.rectangle(x, y, CW, CH, 0x1c2426, 0.92);
         uiText(this, x, y - 10, '?', { fontSize: 44, color: '#5b5753' }).setOrigin(0.5);
-        uiText(this, x, y + 34, `${c.need} geoduck${c.need > 1 ? 's' : ''}`, { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+        uiText(this, x, y + 34, `${c.need} geoduck${c.need > 1 ? 's' : ''}`, { fontSize: 18, color: COLORS.mist, display: false }).setOrigin(0.5);
       }
       const frame = this.add.rectangle(x, y, CW, CH).setStrokeStyle(4, unlocked ? 0x8a6a40 : 0x3a3633).setInteractive({ useHandCursor: unlocked });
       frame.on('pointerdown', () => {
@@ -73,7 +75,7 @@ export class GalleryScene extends Phaser.Scene {
       });
       this.frames.push(frame);
     });
-    uiText(this, W / 2, H - 22, '◀ ▶ ▲ ▼ choose   ·   A / START look   ·   B back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+    this.gridHint = uiText(this, W / 2, H - 22, '◀ ▶ ▲ ▼ choose   ·   A / START look   ·   B back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
     this.select(0);
     this.input_.reset();
   }
@@ -103,16 +105,20 @@ export class GalleryScene extends Phaser.Scene {
     img.setScale(Math.min(940 / img.width, 520 / img.height));
     const title = uiText(this, W / 2, 594, c.title, { fontSize: 30, color: COLORS.amber }).setOrigin(0.5);
     const lore = uiText(this, W / 2, 646, c.lore, { fontSize: 19, display: false, align: 'center', wordWrapWidth: 900 }).setOrigin(0.5);
-    const hint = uiText(this, W / 2, H - 14, '◀ ▶ flip   ·   B close', { fontSize: 14, color: COLORS.mist, display: false }).setOrigin(0.5);
+    // 18px so it still reads on a phone; there, a tap anywhere closes the viewer
+    const hint = uiText(this, W / 2, H - 16, wantsTouchControls() ? 'tap to close   ·   ◀ ▶ flip' : '◀ ▶ flip   ·   B close', { fontSize: 18, color: COLORS.mist, display: false }).setOrigin(0.5);
     this.viewer = this.add.container(0, 0, [shade, img, title, lore, hint]).setDepth(10).setAlpha(0);
     this.tweens.add({ targets: this.viewer, alpha: 1, duration: 160 });
     this.viewing = i;
+    // the wall's own hint sits right under the viewer's: hide it so the two don't show through each other
+    this.gridHint?.setVisible(false);
   }
 
   private close(): void {
     this.viewer?.destroy();
     this.viewer = undefined;
     this.viewing = -1;
+    this.gridHint?.setVisible(true);
   }
 
   /** Next unlocked card in a direction, wrapping. */

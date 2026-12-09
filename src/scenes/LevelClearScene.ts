@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
+import { Save } from '../core/save/Save';
+import { TOTAL_GEODUCKS } from '../data/gallery';
 import { levelById } from '../levels/LevelDef';
 import { COLORS, uiText } from '../ui/text';
 
@@ -92,9 +94,12 @@ export class LevelClearScene extends Phaser.Scene {
       const def = levelById(this.data_.levelId);
       const postcard = def?.postcard;
       // the last level: the ending, then the credits roll
-      const then = def?.after === 'credits' ? { scene: 'Credits', data: { ending: true } } : map;
+      let then: { scene: string; data?: object } = def?.after === 'credits' ? { scene: 'Credits', data: { ending: true } } : map;
+      // every last geoduck: its postcard right away, after this stop's own postcard (the map
+      // checks too, for a 45th found some other way, but the last level never goes back to the map)
+      if (Save.totalGeoducks() >= TOTAL_GEODUCKS && Save.markSeen('postcard-all')) then = { scene: 'Intro', data: { story: 'postcard-all', then } };
       if (postcard) this.scene.start('Intro', { story: postcard, then });
-      else this.scene.start(map.scene, map.data);
+      else this.scene.start(then.scene, then.data);
     }
   }
 }

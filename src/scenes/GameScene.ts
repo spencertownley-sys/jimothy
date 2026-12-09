@@ -433,9 +433,17 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       this.sparkle(x, y);
     };
     this.events.on('enemy-poof', onPoof);
+    // the speedrun timer can be switched on or off from Pause > Options: pick that up on resume
+    const onResume = (): void => {
+      this.speedrun = !this.review && Save.get().options.speedrun;
+      this.runFlushMs = 0;
+      this.pushHud();
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       world.off(Phaser.Physics.Arcade.Events.WORLD_STEP, this.stepHandler);
       this.events.off('enemy-poof', onPoof);
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
       window.removeEventListener('keydown', this.onDebugKey);
       this.parallax.destroy();
       this.flock?.destroy();
