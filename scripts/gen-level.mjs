@@ -346,7 +346,8 @@ m.fence(225, 227, 7);
 m.obj('geoduck', 226, 6, { props: { index: 2 } });
 m.latte(222, 8); m.latte(224, 6);
 m.prop('busstop', 233, 12, { h: 3.1 });
-m.obj('exit', 234, 11, { w: 2, h: 2, props: { vehicle: 'bus' } });
+// full height: a running jump over the bus stop still boards (the map ends 4 tiles later)
+m.obj('exit', 234, 0, { w: 2, h: 13, props: { vehicle: 'bus' } });
 m.prop('fern', 237, 12, { h: 1 });
 
 writeFileSync(join(OUT, '1-1.tmj'), JSON.stringify(m.toJSON()));
@@ -369,7 +370,7 @@ b.prop('puddle', 3, 12, { h: 0.35 });
 b.prop('puddle', 16, 12, { h: 0.35 });
 b.drain(23);
 b.obj('drain', 23, 12, { w: 2, h: 1, props: { targetLevel: '1-1', targetSpawn: 'drain_out' } });
-b.obj('sign', 22, 8.6, { w: 2.4, h: 3, props: { text: 'EXIT ↓' } });
+b.obj('sign', 20.4, 10, { w: 2.4, h: 3, props: { text: 'EXIT ↓' } });
 writeFileSync(join(OUT, '1-1-bonus.tmj'), JSON.stringify(b.toJSON()));
 
 
@@ -661,7 +662,7 @@ writeFileSync(join(OUT, '1-1-bonus.tmj'), JSON.stringify(b.toJSON()));
   g.obj('geoduck', 39.5, 23, { props: { index: 0 } });
   g.latte(40, 15); g.latte(40, 17); g.latte(40, 19);
   // The low corridor (rows 22-25) under the buildings.
-  g.solid(31, 128, 26);
+  g.solid(31, 130, 26); // 129-130 run under the gum column
   g.block(43, 96, 8, 21);
   g.obj('enemy:cone', 46, 25);
   g.obj('qblock', 52, 22, { props: { item: 'jacket' } }); // the Rain Jacket: throw Rain Drops (A) at the slug line
@@ -680,7 +681,8 @@ writeFileSync(join(OUT, '1-1-bonus.tmj'), JSON.stringify(b.toJSON()));
   // Joke screen: a tourist's selfie with the gum (gum wall backdrop, no collision).
   g.gumDecor(83, 92, 22, 25);
   g.prop('tourist', 87, 25, { h: 2.2 });
-  g.obj('enemy:scooter', 87, 25);
+  // parked past the stage door, so it honks once he walks on: a respawn at cp1 (72) gets a breather
+  g.obj('enemy:scooter', 96, 25);
   g.obj('enemy:cone', 90, 25);
   g.obj('enemy:slug', 93, 25, { props: { dir: -1 } });
   // The courtyard: climb back up on fire-escape landings (3 rows apart).
@@ -1101,7 +1103,7 @@ console.log('maps written: 1-1, 1-1-bonus, 1-2, 1-3, 2-1, 2-2, 2-3, 3-1, 3-2, 3-
   m.obj('qblock', 117, 8, { props: { item: 'latte' } });
   // Screen 4 (joke): the signpost at the center of the universe, and a dinosaur hedge
   m.prop('signpost', 124, 11, { h: 5.8, ...A });
-  m.obj('sign', 119.5, 3, { w: 3.6, h: 4, props: { text: 'CENTER OF\nTHE UNIVERSE\nRAPTURE 0 MI' } });
+  m.obj('sign', 119.5, 8, { w: 3.6, h: 4, props: { text: 'CENTER OF\nTHE UNIVERSE\nRAPTURE 0 MI' } });
   m.prop('dino', 129, 11, { h: 4.6, ...A });
   m.prop('dandelions', 132, 11, { h: 1.6, ...A });
   // a gap with a canopy before it
@@ -1113,7 +1115,8 @@ console.log('maps written: 1-1, 1-1-bonus, 1-2, 1-3, 2-1, 2-2, 2-3, 3-1, 3-2, 3-
   m.obj('qblock', 142, 8, { props: { item: 'geoduck:1', hidden: true } });
   m.obj('sign', 149, 8, { w: 3, h: 4, props: { text: 'A BIG GUY\n(do not\nask)' } });
   m.obj('enemy:cart', 156, 11, { props: { dir: -1 } });
-  m.obj('checkpoint', 160, 10, { w: 1, h: 2, name: 'cp1' });
+  // past the cart's reach (losRange 420 px): a respawn must not land in its charge
+  m.obj('checkpoint', 167, 10, { w: 1, h: 2, name: 'cp1' });
   // Screen 6: Flannel, slugs and a gull over a row of tables
   m.obj('qblock', 166, 8, { props: { item: 'flannel' } });
   table(170, 172); table(176, 178); table(182, 184);
@@ -1129,13 +1132,13 @@ console.log('maps written: 1-1, 1-1-bonus, 1-2, 1-3, 2-1, 2-2, 2-3, 3-1, 3-2, 3-
   m.lattes([203, 206, 209, 212], 8);
   m.obj('enemy:cart', 218, 11, { props: { dir: -1 } });
   // Screens 8-9: the rocket. Three canopies in a row bounce you to its nose: Geoduck #3.
-  m.block(232, 240, 8, 11);
+  m.solid(232, 240, 8);
   m.prop('rocket', 236, 7, { h: 5, ...A });
   m.ghost(235, 237, 3);
   m.obj('geoduck', 236, 2, { props: { index: 2 } });
   canopy(222, 'orange'); canopy(226); canopy(230, 'orange');
   m.lattes([222], 6); m.lattes([226], 4); m.lattes([230], 2);
-  m.obj('sign', 219, 3, { w: 3, h: 4, props: { text: 'ROCKET\n(hold jump on\neach canopy)' } });
+  m.obj('sign', 214.5, 8, { w: 3, h: 4, props: { text: 'ROCKET\n(hold jump on\neach canopy)' } });
   m.lattes([233, 234, 238, 239], 5);
   // Screen 10: the bus to the bridge
   m.obj('enemy:slug', 246, 11, { props: { dir: -1 } });
@@ -1160,7 +1163,7 @@ console.log('maps written: 1-1, 1-1-bonus, 1-2, 1-3, 2-1, 2-2, 2-3, 3-1, 3-2, 3-
   b.block(W - 2, W - 1, 0, H - 1);
   b.solid(2, W - 3, 61);
   b.obj('player_spawn', 5, 60, { name: 'start' });
-  b.obj('sign', 8, 57, { w: 3.4, h: 4, props: { text: 'UNDER THE\nBRIDGE\nclimb ↑' } });
+  b.obj('sign', 15.3, 57, { w: 3.4, h: 4, props: { text: 'UNDER THE\nBRIDGE\nclimb ↑' } });
   b.obj('qblock', 14, 57, { props: { item: 'teriyaki' } });
   // a zig-zag of scaffold boards: centres step left → middle → right → middle…, 3 rows apart
   const xs = [9, 19, 29, 19];
@@ -1268,7 +1271,7 @@ console.log('maps written: 4-1, 4-2, 4-B');
   m.obj('enemy:seagull', 24, 6, { props: { dir: -1 } });
   m.prop('bench', 27, 11, { h: 1.2, w: 2.4, ...A });
   m.ghost(26, 28, 11);
-  m.obj('sign', 28.5, 3, { w: 3.6, h: 4, props: { text: 'GUSTS!\nhold on to\nyour lattes' } });
+  m.obj('sign', 28.5, 8, { w: 3.6, h: 4, props: { text: 'GUSTS!\nhold on to\nyour lattes' } });
   // Screens 2-3: the car deck. Car roofs are ledges; runaway carts roll down the lanes.
   m.solid(31, 135, 12);
   car(36);
@@ -1277,7 +1280,7 @@ console.log('maps written: 4-1, 4-2, 4-B');
   m.obj('enemy:cart', 53, 11, { props: { dir: -1 } });
   car(59);
   m.lattes([58, 59, 60], 8);
-  m.obj('sign', 64, 7, { w: 4.2, h: 4, props: { text: 'PLEASE\nDO NOT FEED\nJIMOTHY' } });
+  m.obj('sign', 64, 8, { w: 4.2, h: 4, props: { text: 'PLEASE\nDO NOT FEED\nJIMOTHY' } });
   m.prop('passengers', 70, 11, { h: 3, w: 3.4, ...A });
   m.obj('enemy:seagull', 72, 5, { props: { dir: -1 } });
   // the flatbed with THE crate on it (it's strapped down: not yet)
@@ -1335,7 +1338,7 @@ console.log('maps written: 4-1, 4-2, 4-B');
   // Screens 11-12: the wheelhouse. Climb the crates to its roof; off the far end, with a tailwind,
   // a long jump to Geoduck #3 over the bridge wing.
   m.obj('enemy:seagull', 270, 6, { props: { dir: -1 } });
-  m.block(274, 275, 10, 11);
+  m.solid(274, 275, 10);
   m.prop('wheelhouse', 283, 11, { h: 7.5, w: 12.4, ...A });
   m.ghost(279, 284, 7);
   // along the top of the bridge wing's railing
@@ -1424,8 +1427,9 @@ console.log('maps written: 5-1, 5-2');
   c.prop('cone', 76, 11, { h: 5.4, w: 3.8, ...A });
   c.obj('geoduck', 76, 4, { props: { index: 0 } });
   c.lattes([79, 80, 81], 10);
-  c.obj('enemy:cone', 84, 11, { props: { dir: -1 } });
   c.obj('checkpoint', 88, 10, { w: 1, h: 2, name: 'cp1' });
+  // ahead of the checkpoint, not behind it: cones hop after him, so a respawn would be rammed from behind
+  c.obj('enemy:cone', 96, 11, { props: { dir: -1 } });
   // Screens 5-6: the rainbow crosswalk. On it, Jimothy is invincible: plough through.
   c.solid(91, 160, 12);
   c.obj('sign', 95, 8, { w: 3.6, h: 4, props: { text: 'RAINBOW\nCROSSWALK\nwalk tall' } });

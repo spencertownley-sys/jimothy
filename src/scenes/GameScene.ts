@@ -729,7 +729,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     for (const z of this.zones) {
       if (!Phaser.Geom.Intersects.RectangleToRectangle(prect, z.rect)) continue;
       if (z.kind === 'exit') {
-        this.levelClear(getProp(z.obj, 'vehicle', 'bus'));
+        this.levelClear(getProp(z.obj, 'vehicle', 'bus'), z.rect.bottom);
         return;
       }
       if (z.kind === 'door' && this.input_.justPressed('down') && this.player.grounded) {
@@ -1791,7 +1791,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart({ levelId: targetLevel, spawn: targetSpawn }));
   }
 
-  private levelClear(vehicle: string): void {
+  /** `groundY`: the bottom of the exit zone, so a bus called mid-jump still pulls up on the road. */
+  private levelClear(vehicle: string, groundY: number): void {
     if (this.ending) return;
     this.ending = true;
     this.beat('clear', 'Level clear!');
@@ -1801,7 +1802,6 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     AudioManager.stopMusic();
     AudioManager.sfx('clear');
     Haptics.pulse('clear');
-    const groundY = this.player.y;
     const cam = this.cameras.main;
     const v = this.exitVehicle;
     if (v) {
