@@ -9,6 +9,8 @@ import { Enemy, type EnemyContext } from './Enemy';
 
 type CrowMode = 'walk' | 'shell' | 'slide' | 'fly' | 'perch' | 'dive';
 
+const FLAP = ['crow_flap1', 'crow_flap2', 'crow_flap3', 'crow_flap2'];
+
 /**
  * The Koopa of Seattle: stomp a crow and it tucks into a feathery ball; touch or stomp the ball
  * and it slides, bowling over every enemy in its path. A moving shell hurts Jimothy from the
@@ -51,6 +53,7 @@ export class Crow extends Enemy {
 
   protected override behave(ctx: EnemyContext): void {
     if (this.kickGraceMs > 0) this.kickGraceMs -= ctx.dtMs;
+    if (this.mode === 'fly' || this.mode === 'perch' || this.mode === 'dive') this.animate(FLAP, 110, ctx.dtMs, 56, 46, 'centre');
     switch (this.mode) {
       case 'walk':
         this.walk(ctx);

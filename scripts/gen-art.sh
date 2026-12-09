@@ -23,6 +23,22 @@ cut() {
     -trim +repage -resize "x$h" "$out"
 }
 
+# cutk: like cut, but keeps only the largest opaque shape, so a neighbouring frame's tail or a
+# thrown droplet that falls inside the crop box doesn't widen the frame. For animation frames.
+cutk() {
+  local sheet="$1" geo="$2" h="$3" out="$4" tmp bb
+  local w hh
+  w=${geo%%x*}; hh=${geo#*x}; hh=${hh%%+*}
+  tmp="$(mktemp --suffix=.png)"
+  convert "$sheet" -crop "$geo" +repage -alpha set -fuzz 9% -fill none \
+    -draw "matte 2,2 floodfill" -draw "matte $((w-3)),2 floodfill" \
+    -draw "matte 2,$((hh-3)) floodfill" -draw "matte $((w-3)),$((hh-3)) floodfill" "$tmp"
+  bb=$(convert "$tmp" -alpha extract -threshold 50% -define connected-components:verbose=true \
+    -connected-components 8 null: | awk '/gray\(255\)/ { if ($4 > best) { best = $4; box = $2 } } END { print box }')
+  convert "$tmp" -crop "$bb" +repage -trim +repage -resize "x$h" "$out"
+  rm -f "$tmp"
+}
+
 # ---- Jimothy (approved v3 sheet; sheet 27 for power-up looks) -----------------------
 J=$C/21_jimothy_sheet_v3.jpg
 P=$C/27_jimothy_powerups_v3.jpg
@@ -43,6 +59,48 @@ cut $J 310x340+1690+115 94 $OUT/jimothy/big_victory.png
 cut $J 340x520+328+540  94 $OUT/jimothy/big_look.png
 cut $P 470x500+410+580  94 $OUT/jimothy/jacket_idle.png
 cut $P 540x490+1105+590 94 $OUT/jimothy/flannel_idle.png
+
+# ---- Jimothy animation frames (sheets 200-203, one scale per sheet so a cycle stays steady) ----
+R=art/higgsfield/200_jimothy_run.jpg; A=art/higgsfield/201_jimothy_actions.jpg
+JR=art/higgsfield/202_jacket_run.jpg; JA=art/higgsfield/203_jacket_actions.jpg
+cutk $R 429x325+45+112 53 $OUT/jimothy/small_run1.png
+cutk $R 429x325+45+112 78 $OUT/jimothy/big_run1.png
+cutk $R 440x326+555+109 53 $OUT/jimothy/small_run2.png
+cutk $R 440x326+555+109 79 $OUT/jimothy/big_run2.png
+cutk $R 398x303+1047+78 49 $OUT/jimothy/small_run3.png
+cutk $R 398x303+1047+78 73 $OUT/jimothy/big_run3.png
+cutk $R 544x303+1475+105 49 $OUT/jimothy/small_run4.png
+cutk $R 544x303+1475+105 73 $OUT/jimothy/big_run4.png
+cutk $R 575x296+140+483 48 $OUT/jimothy/small_run5.png
+cutk $R 575x296+140+483 70 $OUT/jimothy/big_run5.png
+cutk $R 504x323+790+481 52 $OUT/jimothy/small_run6.png
+cutk $R 504x323+790+481 78 $OUT/jimothy/big_run6.png
+cutk $R 465x337+1389+465 56 $OUT/jimothy/small_run7.png
+cutk $R 465x337+1389+465 82 $OUT/jimothy/big_run7.png
+cutk $A 324x511+387+214 87 $OUT/jimothy/small_rise.png
+cutk $A 324x511+387+214 128 $OUT/jimothy/big_rise.png
+cutk $A 280x341+718+113 56 $OUT/jimothy/small_apex.png
+cutk $A 280x341+718+113 83 $OUT/jimothy/big_apex.png
+cutk $A 304x446+985+235 75 $OUT/jimothy/small_fall.png
+cutk $A 304x446+985+235 111 $OUT/jimothy/big_fall.png
+cutk $A 440x272+1200+528 44 $OUT/jimothy/small_land.png
+cutk $A 440x272+1200+528 65 $OUT/jimothy/big_land.png
+cutk $A 442x379+1567+424 63 $OUT/jimothy/small_skid.png
+cutk $A 442x379+1567+424 93 $OUT/jimothy/big_skid.png
+cutk $JR 431x336+63+105 76 $OUT/jimothy/jacket_run1.png
+cutk $JR 464x325+551+108 74 $OUT/jimothy/jacket_run2.png
+cutk $JR 431x336+1066+105 76 $OUT/jimothy/jacket_run3.png
+cutk $JR 429x337+1561+105 76 $OUT/jimothy/jacket_run4.png
+cutk $JR 430x338+63+478 76 $OUT/jimothy/jacket_run5.png
+cutk $JR 429x339+562+475 78 $OUT/jimothy/jacket_run6.png
+cutk $JR 457x326+1068+480 74 $OUT/jimothy/jacket_run7.png
+cutk $JR 429x337+1561+478 76 $OUT/jimothy/jacket_run8.png
+cutk $JA 405x513+48+59 121 $OUT/jimothy/jacket_rise.png
+cutk $JA 361x412+365+304 96 $OUT/jimothy/jacket_fall.png
+cutk $JA 385x209+651+597 45 $OUT/jimothy/jacket_crouch.png
+cutk $JA 345x385+968+420 88 $OUT/jimothy/jacket_hurt.png
+cutk $JA 317x495+1297+313 116 $OUT/jimothy/jacket_victory.png
+cutk $JA 402x487+1557+320 114 $OUT/jimothy/jacket_throw.png
 
 # ---- Enemies ----------------------------------------------------------------------
 E=$C/07_enemy_sheet.jpg
@@ -233,6 +291,19 @@ done
 cutfill $HF/46_crow_sheet.jpg 649x467+1311+382 $OUT/enemies/crow_walk.png -resize x48
 cutfill $HF/46_crow_sheet.jpg 465x460+117+358  $OUT/enemies/crow_shell.png -resize x40
 cutfill $HF/46_crow_sheet.jpg 665x768+641+144  $OUT/enemies/crow_fly.png -resize x84
+
+# ---- enemy animation frames (sheets 206-208) ----
+SG=art/higgsfield/206_seagull_flap.jpg; SL=art/higgsfield/207_slug_crawl.jpg
+cutk $SG 420x421+266+25 63 $OUT/enemies/seagull_flap1.png
+cutk $SG 458x303+792+142 44 $OUT/enemies/seagull_flap2.png
+cutk $SG 405x241+1389+209 34 $OUT/enemies/seagull_flap3.png
+cutk $SL 610x164+81+172 23 $OUT/enemies/slug_crawl1.png
+cutk $SL 502x228+782+103 33 $OUT/enemies/slug_crawl2.png
+cutk $SL 612x270+1363+65 41 $OUT/enemies/slug_crawl3.png
+CR=art/higgsfield/208_crow_flap.jpg
+cutk $CR 466x488+122+148 84 $OUT/enemies/crow_flap1.png
+cutk $CR 698x313+679+292 52 $OUT/enemies/crow_flap2.png
+cutk $CR 500x328+1442+315 55 $OUT/enemies/crow_flap3.png
 G=$HF/57_goose_sheet.jpg
 cutfill $G 303x543+96+300   $OUT/enemies/goose_honk.png   -resize x124
 cutfill $G 618x344+464+498  $OUT/enemies/goose_charge.png -resize x82

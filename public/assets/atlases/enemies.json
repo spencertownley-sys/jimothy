@@ -140,9 +140,29 @@
     "h": 86
    }
   },
-  "crow_fly": {
+  "crow_flap1": {
    "frame": {
     "x": 916,
+    "y": 2,
+    "w": 80,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 84
+   }
+  },
+  "crow_fly": {
+   "frame": {
+    "x": 998,
     "y": 2,
     "w": 73,
     "h": 84
@@ -162,7 +182,7 @@
   },
   "goose_charge": {
    "frame": {
-    "x": 991,
+    "x": 1073,
     "y": 2,
     "w": 147,
     "h": 82
@@ -182,7 +202,7 @@
   },
   "goose": {
    "frame": {
-    "x": 1140,
+    "x": 1222,
     "y": 2,
     "w": 80,
     "h": 80
@@ -202,7 +222,7 @@
   },
   "cart_run": {
    "frame": {
-    "x": 1222,
+    "x": 1304,
     "y": 2,
     "w": 64,
     "h": 66
@@ -222,7 +242,7 @@
   },
   "cart": {
    "frame": {
-    "x": 1288,
+    "x": 1370,
     "y": 2,
     "w": 73,
     "h": 64
@@ -240,9 +260,29 @@
     "h": 64
    }
   },
+  "seagull_flap1": {
+   "frame": {
+    "x": 1445,
+    "y": 2,
+    "w": 63,
+    "h": 63
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 63,
+    "h": 63
+   },
+   "sourceSize": {
+    "w": 63,
+    "h": 63
+   }
+  },
   "scooter_run": {
    "frame": {
-    "x": 1363,
+    "x": 1510,
     "y": 2,
     "w": 75,
     "h": 58
@@ -262,7 +302,7 @@
   },
   "cone": {
    "frame": {
-    "x": 1440,
+    "x": 1587,
     "y": 2,
     "w": 35,
     "h": 56
@@ -282,7 +322,7 @@
   },
   "scooter": {
    "frame": {
-    "x": 1477,
+    "x": 1624,
     "y": 2,
     "w": 68,
     "h": 56
@@ -300,9 +340,49 @@
     "h": 56
    }
   },
+  "crow_flap3": {
+   "frame": {
+    "x": 1694,
+    "y": 2,
+    "w": 87,
+    "h": 55
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 87,
+    "h": 55
+   },
+   "sourceSize": {
+    "w": 87,
+    "h": 55
+   }
+  },
+  "crow_flap2": {
+   "frame": {
+    "x": 1783,
+    "y": 2,
+    "w": 124,
+    "h": 52
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 124,
+    "h": 52
+   },
+   "sourceSize": {
+    "w": 124,
+    "h": 52
+   }
+  },
   "crow_walk": {
    "frame": {
-    "x": 1547,
+    "x": 1909,
     "y": 2,
     "w": 67,
     "h": 48
@@ -322,7 +402,7 @@
   },
   "crow": {
    "frame": {
-    "x": 1616,
+    "x": 1978,
     "y": 2,
     "w": 60,
     "h": 44
@@ -342,8 +422,8 @@
   },
   "seagull": {
    "frame": {
-    "x": 1678,
-    "y": 2,
+    "x": 2,
+    "y": 304,
     "w": 85,
     "h": 44
    },
@@ -360,10 +440,50 @@
     "h": 44
    }
   },
+  "seagull_flap2": {
+   "frame": {
+    "x": 89,
+    "y": 304,
+    "w": 69,
+    "h": 44
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 69,
+    "h": 44
+   },
+   "sourceSize": {
+    "w": 69,
+    "h": 44
+   }
+  },
+  "slug_crawl3": {
+   "frame": {
+    "x": 160,
+    "y": 304,
+    "w": 100,
+    "h": 41
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 41
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 41
+   }
+  },
   "crow_shell": {
    "frame": {
-    "x": 1765,
-    "y": 2,
+    "x": 262,
+    "y": 304,
     "w": 40,
     "h": 40
    },
@@ -382,8 +502,8 @@
   },
   "slug": {
    "frame": {
-    "x": 1807,
-    "y": 2,
+    "x": 304,
+    "y": 304,
     "w": 80,
     "h": 36
    },
@@ -399,6 +519,66 @@
     "w": 80,
     "h": 36
    }
+  },
+  "seagull_flap3": {
+   "frame": {
+    "x": 386,
+    "y": 304,
+    "w": 61,
+    "h": 34
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 61,
+    "h": 34
+   },
+   "sourceSize": {
+    "w": 61,
+    "h": 34
+   }
+  },
+  "slug_crawl2": {
+   "frame": {
+    "x": 449,
+    "y": 304,
+    "w": 79,
+    "h": 33
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 79,
+    "h": 33
+   },
+   "sourceSize": {
+    "w": 79,
+    "h": 33
+   }
+  },
+  "slug_crawl1": {
+   "frame": {
+    "x": 530,
+    "y": 304,
+    "w": 101,
+    "h": 23
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 101,
+    "h": 23
+   },
+   "sourceSize": {
+    "w": 101,
+    "h": 23
+   }
   }
  },
  "meta": {
@@ -406,8 +586,8 @@
   "version": "1",
   "image": "enemies.png",
   "size": {
-   "w": 1889,
-   "h": 304
+   "w": 2040,
+   "h": 350
   },
   "scale": "1"
  }

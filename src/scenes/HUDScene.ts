@@ -45,9 +45,26 @@ export class HUDScene extends Phaser.Scene {
     });
   }
 
+  private lastLattes = -1;
+  private lastDucks: boolean[] = [];
+
+  /** A quick scale pop when a number goes up (skipped with reduce motion). */
+  private pop(target: Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject, base = 1): void {
+    if (Save.get().options.reduceMotion) return;
+    this.tweens.killTweensOf(target);
+    target.setScale(base * 1.35);
+    this.tweens.add({ targets: target, scale: base, duration: 220, ease: 'Back.out' });
+  }
+
   private apply(s: HudState): void {
     this.hearts.forEach((h, i) => h.setFrame(i < s.hearts ? 'heart_full' : 'heart_empty'));
     this.latteText.setText(`×${String(s.lattes).padStart(2, '0')}`);
+    if (this.lastLattes >= 0 && s.lattes !== this.lastLattes) this.pop(this.latteText);
+    this.lastLattes = s.lattes;
+    s.geoducks.forEach((g, i) => {
+      if (g && this.lastDucks.length && !this.lastDucks[i] && this.ducks[i]) this.pop(this.ducks[i], this.ducks[i].scale);
+    });
+    this.lastDucks = [...s.geoducks];
     this.livesText.setText(`🦝 ×${s.lives}`);
     this.ducks.forEach((d, i) => {
       if (s.geoducks[i]) d.setTexture('items', 'geoduck').setAlpha(1);

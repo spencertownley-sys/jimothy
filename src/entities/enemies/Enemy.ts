@@ -87,6 +87,21 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.body.setOffset((fw - w) / 2, fh - h);
   }
 
+  private animT = 0;
+
+  /**
+   * Loop through animation frames, keeping the body the same size. 'feet' keeps the frame's
+   * bottom on the body's bottom (walkers); 'centre' keeps the body mid-frame (fliers, whose wing
+   * frames change height above and below the bird).
+   */
+  protected animate(frames: string[], periodMs: number, dtMs: number, w: number, h: number, anchor: 'feet' | 'centre' = 'feet'): void {
+    this.animT += dtMs;
+    const name = frames[Math.floor(this.animT / periodMs) % frames.length];
+    if (!name || !this.texture.has(name) || this.frame.name === name) return;
+    this.setPose(name, w, h);
+    if (anchor === 'centre') this.body.setOffset(this.body.offset.x, Math.max(0, (this.frame.realHeight - h) / 2));
+  }
+
   protected applyFacing(): void {
     // concept art faces right
     this.setFlipX(this.dir < 0);
@@ -154,6 +169,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
     this.body.checkCollision.none = true;
     this.body.setVelocity(dirX * 160, -420);
     this.setFlipY(true);
+    this.scene.events.emit('enemy-poof', this.x, this.y - this.def.h / 2);
     this.scene.time.delayedCall(1500, () => this.destroy());
   }
 
