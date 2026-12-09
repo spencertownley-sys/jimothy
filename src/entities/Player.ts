@@ -51,6 +51,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   shield = 0;
   /** sideways speed borrowed from the platform he's riding this step (the scene adds and removes it) */
   carryVx = 0;
+  /** the run speed he set himself this step, before any ride or wind was added */
+  ownVx = 0;
   /** vertical speed at the end of the last step, before the next collision zeroes it */
   lastVy = 0;
   /** set on the step he lands: how fast he was falling (the scene turns it into dust) */
@@ -85,7 +87,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
     this.setOrigin(0.5, 1); // x,y = feet, so hitbox swaps keep him planted
     this.setDepth(10);
-    this.body.setCollideWorldBounds(false);
+    this.body.setCollideWorldBounds(true); // the scene walls off the map's left and right edges
     // Arcade's max velocity caps both directions; launches (see-saw, scooter pad) go faster than
     // the fall cap, so the body limit is the rise cap and the fall is clamped in fixedUpdate.
     this.body.setMaxVelocityY(CONFIG.MAX_RISE_SPEED);
@@ -177,6 +179,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       vx = approach(vx, 0, friction * dt);
     }
     this.body.setVelocityX(vx);
+    this.ownVx = vx;
 
     // Jump: buffered + coyote.
     if (this.bufferMs > 0 && this.coyoteMs > 0) {
@@ -428,6 +431,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.fsm = 'Victory';
     this.crouching = false;
     this.body.setVelocity(0, 0);
+    this.body.setCollideWorldBounds(false); // the exit walk can carry him off the end of the map
     this.applyPose(true);
   }
 

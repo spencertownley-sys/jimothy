@@ -53,7 +53,10 @@ export class Crow extends Enemy {
 
   protected override behave(ctx: EnemyContext): void {
     if (this.kickGraceMs > 0) this.kickGraceMs -= ctx.dtMs;
-    if (this.mode === 'fly' || this.mode === 'perch' || this.mode === 'dive') this.animate(FLAP, 110, ctx.dtMs, 56, 46, 'centre');
+    // a geoduck carrier keeps crow_fly, the pose with the geoduck in its talons (the clue that
+    // stomping it pays off); the others flap
+    const carrying = this.mode === 'fly' && this.carries >= 0;
+    if (!carrying && (this.mode === 'fly' || this.mode === 'perch' || this.mode === 'dive')) this.animate(FLAP, 110, ctx.dtMs, 56, 46, 'centre');
     switch (this.mode) {
       case 'walk':
         this.walk(ctx);
