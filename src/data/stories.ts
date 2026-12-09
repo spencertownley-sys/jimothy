@@ -447,4 +447,17 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  // Every last geoduck: shown once, on the map, the moment the 45th is found.
+  'postcard-all': {
+    music: 'credits',
+    beats: [
+      {
+        image: 'story:postcard_all',
+        caption: 'Jimothy has acquired: every geoduck in Puget Sound.\nHe has no plan for them.',
+        zoom: [1.0, 1.06],
+        focus: { x: 0.5, y: 0.5 },
+        holdMs: 6500,
+      },
+    ],
+  },
 };

@@ -12,6 +12,8 @@ export interface HudState {
   shield?: number;
   /** Assist: lives never run out */
   infiniteLives?: boolean;
+  /** Speedrun timer: the whole run's clock, when it's on */
+  runMs?: number;
 }
 
 export interface BossState {

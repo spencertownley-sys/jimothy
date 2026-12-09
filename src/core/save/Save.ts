@@ -21,8 +21,11 @@ class SaveStore {
     if (this.data) this.adapter.save(this.data);
   }
 
+  /** New Game: progress, run clock and one-off moments start over; options (controls, assists, speedrun) stay. */
   reset(): void {
+    const options = this.data?.options;
     this.data = freshSave();
+    if (options) this.data.options = options;
     this.adapter.clear();
     this.commit();
   }
@@ -49,6 +52,32 @@ class SaveStore {
     prev[index] = true;
     s.geoducks[levelId] = prev;
     this.commit();
+  }
+
+  /** Speedrun clock: game time is added while a level runs; written to storage now and then. */
+  addRunTime(ms: number): void {
+    this.get().speedrun.totalMs += ms;
+  }
+
+  /** The first time a world is finished on this run, its split is the run clock at that moment. */
+  recordSplit(key: string): void {
+    const sr = this.get().speedrun;
+    if (!(key in sr.splits)) sr.splits[key] = sr.totalMs;
+    this.commit();
+  }
+
+  resetSpeedrun(): void {
+    this.get().speedrun = { totalMs: 0, splits: {} };
+    this.commit();
+  }
+
+  /** Marks a one-off moment as shown; false if it already had been. */
+  markSeen(key: string): boolean {
+    const s = this.get();
+    if (s.seen.includes(key)) return false;
+    s.seen.push(key);
+    this.commit();
+    return true;
   }
 
   totalGeoducks(): number {

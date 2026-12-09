@@ -5,6 +5,7 @@ import { getInput } from '../core/input';
 import { newRun, RUN_KEY, type RunState } from '../core/run';
 import { Save } from '../core/save/Save';
 import { FIRST_LEVEL } from '../core/save/SaveV1';
+import { TOTAL_GEODUCKS } from '../data/gallery';
 import { STORIES } from '../data/stories';
 import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
@@ -59,6 +60,12 @@ export class WorldMapScene extends Phaser.Scene {
       toast = `${SECRET_GEODUCKS} geoducks! A secret stop has opened past the ferry →`;
     }
     const focus = this.focusOf(data);
+    // every last geoduck: a postcard, once, then back to this same map
+    if (Save.totalGeoducks() >= TOTAL_GEODUCKS && Save.markSeen('postcard-all')) {
+      this.busy = true;
+      this.time.delayedCall(0, () => this.scene.start('Intro', { story: 'postcard-all', then: { scene: 'WorldMap', data: { focus, toast } } }));
+      return;
+    }
     this.world = worldOf(focus).id;
     this.levels = mapLevels().filter((l) => l.world === this.world);
     this.index = Math.max(0, this.levels.findIndex((l) => l.id === focus));
@@ -71,6 +78,11 @@ export class WorldMapScene extends Phaser.Scene {
     else this.cameras.main.setBackgroundColor(COLORS.cedar);
     const banner = this.levels.some((l) => l.id === SECRET_LEVEL) ? `SECRET  ·  ${wdef.name}` : `WORLD ${this.world}  ·  ${wdef.name}`;
     uiText(this, W / 2, 46, banner, { fontSize: 40, color: COLORS.amber }).setOrigin(0.5).setStroke(COLORS.ink, 8);
+    const built = this.levels.filter((l) => l.file);
+    const worldDucks = built.reduce((n, l) => n + (save.geoducks[l.id] ?? []).filter(Boolean).length, 0);
+    uiText(this, W / 2, 84, `${worldDucks} / ${built.length * 3} geoducks here  ·  ${Save.totalGeoducks()} / ${TOTAL_GEODUCKS} in all`, { fontSize: 18, display: false })
+      .setOrigin(0.5).setStroke(COLORS.ink, 5);
+    if (built.length && built.every((l) => save.cleared.includes(l.id) && (save.geoducks[l.id] ?? []).filter(Boolean).length === 3)) this.stamp(wdef.name);
 
     // the 44's route between stops: cream dashes on a dark outline so they read over the houses
     const g = this.add.graphics();
@@ -100,6 +112,13 @@ export class WorldMapScene extends Phaser.Scene {
         else this.moveTo(i);
       });
       uiText(this, lvl.map!.x, lvl.map!.y + 44, `${lvl.id}  ${lvl.name}`, { fontSize: 20 }).setOrigin(0.5).setStroke(COLORS.ink, 5);
+      if (lvl.file && unlocked) {
+        // three pips under the name: the geoducks found here
+        const found = save.geoducks[lvl.id] ?? [];
+        for (let i = 0; i < 3; i++) {
+          this.add.circle(lvl.map!.x - 16 + i * 16, lvl.map!.y + 66, 6, found[i] ? 0xf2b35b : 0x1c2426, found[i] ? 1 : 0.7).setStrokeStyle(2, 0x1c2426);
+        }
+      }
       if (!lvl.file) uiText(this, lvl.map!.x, lvl.map!.y + 68, 'coming soon', { fontSize: 15, color: COLORS.paper, display: false }).setOrigin(0.5).setStroke(COLORS.ink, 4);
     }
     this.cursor = this.add.image(0, 0, 'jimothy', 'small_idle').setOrigin(0.5, 1).setDepth(5);
@@ -132,9 +151,24 @@ export class WorldMapScene extends Phaser.Scene {
     this.card.name.setText(`${lvl.id}  ${lvl.name}`);
     const best = save.bestTimes[lvl.id];
     const fmt = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
-    this.card.info.setText(lvl.file ? (best !== undefined ? `Best ${fmt(best)}  ·  par ${fmt(lvl.par * 1000)}` : `par ${fmt(lvl.par * 1000)}`) : 'Coming soon — more of Seattle is on the way.');
+    // Local: cleared at or under par (the same verdict as the level-clear card); Tourist: cleared slower
+    const badge = best === undefined ? '' : best <= lvl.par * 1000 ? '  ·  Local' : '  ·  Tourist';
+    this.card.info.setText(lvl.file ? (best !== undefined ? `Best ${fmt(best)}  ·  par ${fmt(lvl.par * 1000)}${badge}` : `par ${fmt(lvl.par * 1000)}`) : 'Coming soon — more of Seattle is on the way.');
     const found = save.geoducks[lvl.id] ?? [false, false, false];
     this.card.ducks.forEach((d, i) => d.setAlpha(found[i] ? 1 : 0.25));
+  }
+
+  /** A rubber stamp in the corner: every stop in this world cleared with all its geoducks. */
+  private stamp(name: string): void {
+    const x = CONFIG.WIDTH - 130;
+    const y = 120;
+    const ring = this.add.circle(x, y, 74).setStrokeStyle(6, 0xff6f61, 0.9);
+    const inner = this.add.circle(x, y, 62).setStrokeStyle(2, 0xff6f61, 0.9);
+    const t1 = uiText(this, x, y - 16, name, { fontSize: name.length > 10 ? 15 : 19, color: COLORS.coral, stroke: false }).setOrigin(0.5);
+    const t2 = uiText(this, x, y + 12, 'ALL GEODUCKS', { fontSize: 14, color: COLORS.coral, stroke: false, display: false }).setOrigin(0.5);
+    const stamp = this.add.container(0, 0, [ring, inner, t1, t2]);
+    for (const o of [ring, inner, t1, t2]) o.setPosition(o.x - x, o.y - y);
+    stamp.setPosition(x, y).setAngle(-12).setDepth(4);
   }
 
   /** The 44 bus carries Jimothy along the route to the next stop after a level clear. */

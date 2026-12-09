@@ -678,7 +678,7 @@ keygrey $HF/163_capitol_mid.jpg $BG/bg_capitol_mid.png 420 5 5
 convert $BG/bg_capitol_mid.png -channel A -fx 'sat=max(r,max(g,b))-min(r,min(g,b)); (sat<0.1 && lightness>0.5) ? 0 : a' +channel $BG/bg_capitol_mid.png
 keygrey $HF/164_capitol_near.jpg $BG/bg_capitol_near.png 260 5 5
 convert $HF/170_map_capitol.jpg -resize '1280x720!' -quality 86 $BG/map_capitol.jpg
-for pair in 171:capitol 172:postcard_secret; do
+for pair in 171:capitol 172:postcard_secret 209:postcard_all; do
   n=${pair%%:*}; name=${pair#*:}
   f=$(ls $HF/${n}_*.jpg)
   convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg

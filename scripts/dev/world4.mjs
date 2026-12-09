@@ -88,10 +88,12 @@ if (run('troll')) {
   check('the troll wakes when the arena closes', b && b.mode !== 'sleep', JSON.stringify(b));
   // stand on the right-hand pillar (x 34-35, top row 9) and wait for the slam → daze
   await tp(34.5, 9 * T - 4);
+  // a slam lasts a few frames: note it from inside the game rather than by polling over the wire
+  await scene("window.__sawSlam = false; gs.events.on('postupdate', () => { if (gs.arena?.boss?.mode === 'slam') window.__sawSlam = true; }); return 0;");
   let sawSlam = false, dazed = false;
   for (let i = 0; i < 120 && !dazed; i++) {
     b = await boss();
-    if (b?.mode === 'slam') sawSlam = true;
+    if (b?.mode === 'slam' || (await page.evaluate(() => window.__sawSlam))) sawSlam = true;
     if (b?.mode === 'dazed') dazed = true;
     await wait(80);
     const p = await player();
@@ -111,9 +113,13 @@ if (run('troll')) {
   await wait(1200); // let him notice he's in phase 2 and the wind pick up
   await tp(32, 560);
   await wait(250);
+  // the wind comes in gusts: watch for up to 3 s rather than one fixed window
   const pa = (await player()).x;
-  await wait(600);
-  const pb = (await player()).x;
+  let pb = pa;
+  for (let i = 0; i < 15 && pb >= pa - 30; i++) {
+    await wait(200);
+    pb = Math.min(pb, (await player()).x);
+  }
   check('phase 2 wind pushes Jimothy left', pb < pa - 30, `${pa.toFixed(0)} → ${pb.toFixed(0)}`);
   await shot('4-Bwind');
   // finish him: three stomps in phase 2 (any stomp from above counts)

@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
-import { Save } from '../core/save/Save';
 import { COLORS, uiText } from '../ui/text';
 
 const CREDITS = [
@@ -52,6 +51,7 @@ export class CreditsScene extends Phaser.Scene {
   private finale?: Phaser.GameObjects.Text;
   private done = false;
   private shownMs = 0;
+  private ending = false;
 
   constructor() {
     super({ key: 'Credits' });
@@ -66,6 +66,7 @@ export class CreditsScene extends Phaser.Scene {
     const H = CONFIG.HEIGHT;
     this.done = false;
     this.shownMs = 0;
+    this.ending = data?.ending === true;
     this.cameras.main.setBackgroundColor(COLORS.cedar);
     if (this.textures.exists('bg:credits')) this.add.image(W / 2, H / 2, 'bg:credits').setAlpha(0.85);
     this.add.rectangle(W / 2, H / 2, W, H, 0x0d1a17, 0.4);
@@ -87,7 +88,7 @@ export class CreditsScene extends Phaser.Scene {
     const pressed = this.input_.justPressed('a') || this.input_.justPressed('b') || this.input_.justPressed('start');
     if (pressed && this.shownMs > 400) {
       if (!this.done) this.finish();
-      else this.scene.start('Title');
+      else this.next();
     }
   }
 
@@ -96,42 +97,13 @@ export class CreditsScene extends Phaser.Scene {
     if (this.roll) this.roll.setVisible(false);
     if (this.finale) this.tweens.add({ targets: this.finale, alpha: 1, duration: 1200 });
     this.time.delayedCall(6000, () => {
-      if (this.scene.isActive()) this.scene.start('Title');
+      if (this.scene.isActive()) this.next();
     });
   }
-}
 
-export class GalleryScene extends Phaser.Scene {
-  private input_ = getInput().state;
-
-  constructor() {
-    super({ key: 'Gallery' });
-  }
-
-  create(): void {
-    const W = CONFIG.WIDTH;
-    this.cameras.main.setBackgroundColor(COLORS.cedar);
-    uiText(this, W / 2, 70, 'GALLERY', { fontSize: 44, color: COLORS.amber }).setOrigin(0.5);
-    const n = Save.totalGeoducks();
-    uiText(this, W / 2, 140, `Geoducks found: ${n}`, { fontSize: 28 }).setOrigin(0.5);
-    const cards = [
-      ['The Stump', 1, 'Where it all started. A cedar, a raccoon, a development notice.'],
-      ['Built Different', 2, 'Short spine, long legs, zero neck, infinite dignity.'],
-      ['Welcome to Ballard', 3, 'The 44 bus has seen things.'],
-    ] as const;
-    cards.forEach(([title, need, blurb], i) => {
-      const y = 230 + i * 120;
-      const unlocked = n >= need;
-      this.add.rectangle(W / 2, y, 760, 100, unlocked ? 0x233b31 : 0x1c2426, 0.9).setStrokeStyle(3, unlocked ? 0x8a6a40 : 0x3a3633);
-      uiText(this, W / 2 - 360, y - 22, unlocked ? title : '???', { fontSize: 26, color: unlocked ? COLORS.amber : COLORS.mist }).setOrigin(0, 0.5);
-      uiText(this, W / 2 - 360, y + 18, unlocked ? blurb : `Find ${need} geoduck${need > 1 ? 's' : ''} to unlock`, { fontSize: 18, display: false }).setOrigin(0, 0.5);
-    });
-    uiText(this, W / 2, CONFIG.HEIGHT - 40, 'any button to go back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
-    this.input_.reset();
-  }
-
-  override update(): void {
-    this.input_.update();
-    if (this.input_.justPressed('a') || this.input_.justPressed('b') || this.input_.justPressed('start')) this.scene.start('Title');
+  /** After the ending the save's whole story is told on the stats card; from the menu, back to the title. */
+  private next(): void {
+    if (this.ending) this.scene.start('Stats', { ending: true });
+    else this.scene.start('Title');
   }
 }

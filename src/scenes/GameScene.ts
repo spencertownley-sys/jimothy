@@ -29,7 +29,7 @@ import { RainDrop } from '../entities/items/RainDrop';
 import { Flock, type FlockHost } from '../entities/Flock';
 import { Seagull } from '../entities/enemies/Seagull';
 import { Player, type PlayerHost } from '../entities/Player';
-import { levelById, nextLevelId, type LevelDef } from '../levels/LevelDef';
+import { levelById, mapLevels, nextLevelId, type LevelDef } from '../levels/LevelDef';
 import { loadLevel, type LoadedLevel } from '../levels/LevelLoader';
 import { Parallax } from '../levels/Parallax';
 import { queueWorld } from '../levels/worlds';
@@ -239,6 +239,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private debugText?: Phaser.GameObjects.Text;
   private debugOn = false;
   private hudTick = 0;
+  /** Speedrun timer on (never in the review); game time not yet written to storage */
+  private speedrun = false;
+  private runFlushMs = 0;
   private onDebugKey = (e: KeyboardEvent): void => {
     if (e.code === CONFIG.DEBUG_KEY) this.debugOn = !this.debugOn;
   };
@@ -260,6 +263,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     if (!def || !def.file) throw new Error(`unknown or unbuilt level "${data.levelId}"`);
     this.def = def;
     this.review = data.review === true;
+    this.speedrun = !this.review && Save.get().options.speedrun;
+    this.runFlushMs = 0;
     this.input_ = this.review ? new InputState([this.reviewPad]) : getInput().state;
     // Phaser's tween clock reads Date.now(), not the step's delta. The review steps the scene by
     // hand (hundreds of steps a frame when seeking), so there each tween tick is exactly one step.
@@ -605,6 +610,14 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       return;
     }
     this.timeMs += dtMs;
+    if (this.speedrun) {
+      Save.addRunTime(dtMs);
+      this.runFlushMs += dtMs;
+      if (this.runFlushMs >= 5000) {
+        this.runFlushMs = 0;
+        Save.commit();
+      }
+    }
     this.tickHints();
     this.hudTick += dtMs;
     if (this.hudTick >= 250) {
@@ -1698,6 +1711,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   onPlayerDied(): void {
+    if (this.speedrun) Save.commit();
     if (!Save.get().options.assist.infiniteLives) this.run.lives -= 1;
     this.run.power = 'small';
     this.registry.set(RUN_KEY, this.run);
@@ -1803,6 +1817,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const next = nextLevelId(this.def.id);
     const lattesThisLevel = this.run.lattesThisLevel;
     Save.recordClear(this.def.id, totalMs, this.run.geoducksFound, lattesThisLevel, next);
+    // speedrun split: the run clock the first time each world's last stop is cleared
+    const stops = mapLevels().filter((l) => l.world === this.def.world);
+    if (this.speedrun && stops[stops.length - 1]?.id === this.def.id) Save.recordSplit(`W${this.def.world}`);
     this.run.checkpoint = null;
     this.run.elapsedMs = 0;
     this.run.lattesThisLevel = 0;
@@ -1815,6 +1832,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   private pauseGame(): void {
+    if (this.speedrun) Save.commit();
     AudioManager.sfx('pause');
     AudioManager.setPaused(true);
     this.scene.launch('Pause', { levelId: this.def.parent ?? this.def.id });
@@ -2081,6 +2099,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       power: this.player.power,
       shield: this.player.shield,
       infiniteLives: Save.get().options.assist.infiniteLives,
+      runMs: this.speedrun ? Save.get().speedrun.totalMs : undefined,
     };
     bus.emit(EV.HUD_UPDATE, state);
   }
