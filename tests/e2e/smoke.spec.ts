@@ -29,11 +29,13 @@ test('1-1 loads and Jimothy can run', async ({ page }) => {
   await page.keyboard.down('ArrowUp');
   await page.waitForTimeout(300);
   await page.keyboard.up('ArrowUp');
-  await page.waitForTimeout(2000);
+  // run until 500 px along (≈3.5 s at walk speed, still short of the first seagull); waiting on the
+  // distance rather than a fixed time keeps a slow CI machine from failing a run that just took longer
+  await page.waitForFunction((x0) => (window.__jimothy?.player()?.x ?? 0) > x0 + 500, start!.x, { timeout: 10_000 });
   await page.keyboard.up('ArrowRight');
   const end = await page.evaluate(() => window.__jimothy?.player());
   expect(end).toBeTruthy();
-  expect(end!.x).toBeGreaterThan(start!.x + 500); // ≈3.5 s at walk speed, still short of the first seagull
+  expect(end!.x).toBeGreaterThan(start!.x + 500);
   expect(end!.fsm).not.toBe('Dead');
   await page.screenshot({ path: 'test-results/1-1.png' });
 
@@ -62,7 +64,7 @@ for (const id of ['1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1',
     await page.waitForTimeout(500);
     const start = await page.evaluate(() => window.__jimothy?.player());
     await page.keyboard.down('ArrowRight');
-    await page.waitForTimeout(1500);
+    await page.waitForFunction((x0) => (window.__jimothy?.player()?.x ?? 0) > x0 + 200, start!.x, { timeout: 10_000 });
     await page.keyboard.up('ArrowRight');
     const end = await page.evaluate(() => window.__jimothy?.player());
     expect(end!.x).toBeGreaterThan(start!.x + 200);
