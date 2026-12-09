@@ -172,6 +172,15 @@ keyout() {
 }
 # mirror <in> <out>: append a flopped copy so the strip wraps seamlessly left-right.
 mirror() { convert "$1" \( +clone -flop \) +append +repage "$2"; }
+# wrapblend <in> <out>: wrap a strip without mirroring it. The last 300 px are cross-faded into
+# the first 300 px and then dropped, so the right edge runs straight on into the left edge. Only
+# for open skies and water: hard shapes (towers, trees up close) would show as a faint ghost.
+wrapblend() {
+  local w; w=$(identify -format %w "$1")
+  convert "$1" \( -clone 0 -crop 300x720+$((w - 300))+0 +repage \) \( -clone 0 -crop 300x720+0+0 +repage \) \
+    \( -size 720x300 gradient:white-black -rotate 90 \) \( -clone 1,2,3 -composite \) -delete 1-3 \
+    \( -clone 0 -crop $((w - 300))x720+0+0 +repage \) -delete 0 +swap -geometry +0+0 -composite "$2"
+}
 
 # ---- Blocks -------------------------------------------------------------------------
 # Chalkboard "?" block: keep the golden glow around the frame. The 2048 px sheet is scaled so
@@ -262,9 +271,10 @@ identify public/assets/tilesets/ballard.png
 
 # ---- Backgrounds -------------------------------------------------------------------
 BG=public/assets/backgrounds
-# far: sky, Olympics and distant cedars, mirrored so it wraps.
+# far: sky, Olympics and distant cedars, cross-faded at the ends so it wraps (a mirrored copy
+# made a butterfly-symmetric sky).
 convert $HF/14_bg_far.jpg -resize x720 $TMP/far.png
-mirror $TMP/far.png $TMP/far2.png
+wrapblend $TMP/far.png $TMP/far2.png
 convert $TMP/far2.png -quality 84 $BG/bg_ballard_far.jpg
 # mid: craftsman houses with their grey ground keyed out.
 convert $HF/15_bg_mid.jpg -crop 2048x740+0+20 +repage -alpha set -fuzz 7% -fill none \
@@ -401,13 +411,13 @@ mirror $TMP/water.png $TMP/water2.png
 convert $TMP/water2.png -depth 8 $BG/water.png
 convert $TMP/water2.png -modulate 105,90,330 -fill '#ff9a5a' -colorize 18% -depth 8 $BG/water_dusk.png
 # ---- Parallax --------------------------------------------------------------------------
-convert $HF/40_locks_far.jpg -resize x720 $TMP/lf.png; mirror $TMP/lf.png $TMP/lf2.png
+convert $HF/40_locks_far.jpg -resize x720 $TMP/lf.png; wrapblend $TMP/lf.png $TMP/lf2.png
 convert $TMP/lf2.png -quality 84 $BG/bg_locks_far.jpg
 convert $HF/41_locks_mid.jpg -alpha set -fuzz 7% -fill none \
   -draw "matte 2,2 floodfill" -draw "matte 2045,2 floodfill" -draw "matte 2,866 floodfill" -draw "matte 2045,866 floodfill" \
   -trim +repage -resize x400 $TMP/lm.png
 mirror $TMP/lm.png $BG/bg_locks_mid.png
-convert $HF/50_dusk_far.jpg -resize x720 $TMP/df.png; mirror $TMP/df.png $TMP/df2.png
+convert $HF/50_dusk_far.jpg -resize x720 $TMP/df.png; wrapblend $TMP/df.png $TMP/df2.png
 convert $TMP/df2.png -quality 84 $BG/bg_beach_far.jpg
 # the grey shows through the branches too, so key it out everywhere (not just a flood fill)
 # (220 is sheet 51 with the treetops it cut off painted in, so the canopy ends in its own silhouette;
@@ -473,7 +483,17 @@ pbg=$(convert $HF/222_pike_mid_ends.jpg -format '%[pixel:p{5,5}]' info:)
 convert $HF/222_pike_mid_ends.jpg -alpha set -fuzz 6% -fill none \
   -draw "matte 2,2 floodfill" -draw "matte 2717,2 floodfill" -draw "matte 1360,2 floodfill" \
   -draw "matte 2,1533 floodfill" -draw "matte 2717,1533 floodfill" \
-  -fuzz 2.5% -transparent "$pbg" -trim +repage -bordercolor none -border 24x0 -resize 48.5% $BG/bg_pike_mid.png
+  -fuzz 2.5% -transparent "$pbg" $TMP/pm.png
+# the painted sky glows pale along the rooftops and the tall corner's wall: drop pale pixels within
+# 5 px of the keyed sky, but not the string-light bulbs (white cores) and their glow
+convert $TMP/pm.png \
+  \( -clone 0 -alpha off -fuzz 10% -fill red -opaque "rgb(230,222,210)" -fill black +opaque red -fill white -opaque red \) \
+  \( -clone 0 -alpha extract -negate -morphology Dilate Disk:5 \) \
+  \( -clone 0 -alpha off -fuzz 3% -fill red -opaque white -fill black +opaque red -fill white -opaque red -morphology Dilate Disk:9 -negate \) \
+  -delete 0 -compose multiply -flatten -negate $TMP/pmkeep.png
+convert $TMP/pm.png -alpha extract $TMP/pmkeep.png -compose multiply -composite $TMP/pma.png
+convert $TMP/pm.png $TMP/pma.png -alpha off -compose copyopacity -composite $TMP/pm2.png
+convert $TMP/pm2.png -trim +repage -bordercolor none -border 24x0 -resize 48.5% $BG/bg_pike_mid.png
 keygrey $HF/72_pike_near.jpg $BG/bg_pike_near.png 240
 # 221 is sheet 76 with the top storeys and rooflines the sheet cut off painted in. Both ends are a
 # wall that meets its mirror image, so the soft keyed rim is cut off (no sky sliver at the joins)
@@ -521,7 +541,7 @@ cutfill $HF/112_fountain_kids.jpg 1683x726+173+218 $OUT/props/fountainkids.png -
 # ---- Tileset: wet plaza paving (3-1, 3-2 stations); 3-3 reuses the Post Alley cobbles --------
 tileset plaza $HF/103_plaza_tex.jpg $HF/105_gantry_beam_billboard.jpg 500x100+760+165 0
 # ---- Parallax --------------------------------------------------------------------------
-convert $HF/100_center_far.jpg -resize x720 $TMP/cf.png; mirror $TMP/cf.png $TMP/cf2.png
+convert $HF/100_center_far.jpg -resize x720 $TMP/cf.png; wrapblend $TMP/cf.png $TMP/cf2.png
 convert $TMP/cf2.png -quality 84 $BG/bg_center_far.jpg
 convert $HF/106_downtown_far.jpg -resize x720 $TMP/mf.png; mirror $TMP/mf.png $TMP/mf2.png
 convert $TMP/mf2.png -quality 84 $BG/bg_downtown_far.jpg
@@ -657,7 +677,7 @@ done
 tileset deck $HF/144_deck_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350
 tileset forest $HF/152_moss_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350 58
 # ---- Parallax --------------------------------------------------------------------------
-convert $HF/141_ferry_far.jpg -resize x720 $TMP/sf.png; mirror $TMP/sf.png $TMP/sf2.png
+convert $HF/141_ferry_far.jpg -resize x720 $TMP/sf.png; wrapblend $TMP/sf.png $TMP/sf2.png
 convert $TMP/sf2.png -quality 84 $BG/bg_sound_far.jpg
 # the cabin's shaded white walls are as grey as the sheet: flood the sky in from the top edge only
 cbg=$(convert $HF/142_ferry_cabin_mid.jpg -format '%[pixel:p{5,5}]' info:)
@@ -707,7 +727,7 @@ done
 # the bar's own brick walls and cornice (a cutaway), so it doesn't end in hard edges against the sky.
 convert $HF/223_karaoke_bar_frame.jpg -alpha set -fuzz 6% -fill none \
   -draw "matte 2,2 floodfill" -draw "matte 3165,2 floodfill" -draw "matte 2,1341 floodfill" -draw "matte 3165,1341 floodfill" \
-  -trim +repage -resize x441 $FS/karaoke.png
+  -trim +repage -gravity south -chop 0x18 +gravity -resize x441 $FS/karaoke.png
 # the rainbow crosswalk, flattened into a strip of paint on the street
 convert $HF/167_rainbow_crosswalk.jpg -crop 1400x300+0+390 +repage -resize '960x40!' $FS/crosswalk.png
 # ---- Tileset: wet neon sidewalk over old brick ---------------------------------------------

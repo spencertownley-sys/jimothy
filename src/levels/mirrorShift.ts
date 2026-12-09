@@ -1,5 +1,5 @@
 /**
- * The far skies are painted as A + mirror(A) so they wrap, which puts a mirror line every half
+ * Most far skies are painted as A + mirror(A) so they wrap, which puts a mirror line every half
  * width. Where the camera rests for a while (a boss arena) a mirror line on screen reads as a
  * butterfly-symmetric sky. This is the extra scroll, in pixels, that puts the camera at `restX`
  * halfway between two mirror lines, i.e. as far from both as the view allows.
