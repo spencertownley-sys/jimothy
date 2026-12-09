@@ -2,9 +2,9 @@
 // in the built game. usage: npm run build && node scripts/dev/controls.mjs
 /* global document, getComputedStyle */
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const server = await serve(4182);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const results = [];
 const check = (name, ok, info = '') => { results.push([name, ok]); console.log(ok ? 'PASS' : 'FAIL', name, info); };
 

@@ -1,9 +1,9 @@
 // Dev probe: from the start of 1-1, crouch-walk right and log state (regression check for
 // Jimothy sinking through the floor while crouched).
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const server = await serve(4173);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 const J = (fn) => page.evaluate(fn);

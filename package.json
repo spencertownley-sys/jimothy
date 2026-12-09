@@ -6,7 +6,7 @@
   "description": "JIMOTHY: A Seattle Story \u2014 a Mario-style platformer starring Ballard's short-spined raccoon",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/webp.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/webp.mjs && node scripts/sw.mjs",
     "preview": "vite preview",
     "lint": "eslint src tests scripts",
     "format": "prettier --write src tests scripts",

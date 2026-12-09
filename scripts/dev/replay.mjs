@@ -3,10 +3,10 @@
 // usage: npm run build && node scripts/dev/replay.mjs
 /* global sessionStorage */
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 import { readFileSync } from 'node:fs';
 const server = await serve(4183);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const results = [];
 const check = (name, ok, info = '') => { results.push([name, ok]); console.log(ok ? 'PASS' : 'FAIL', name, info); };
 const LEVELS = JSON.parse(readFileSync('src/levels/levels.json', 'utf8'));

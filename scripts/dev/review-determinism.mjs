@@ -1,8 +1,8 @@
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const id = process.argv[2] ?? '1-1';
 const server = await serve(4182, { dev: true });
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: chromiumPath });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(`http://127.0.0.1:4182/?review=${id}`);

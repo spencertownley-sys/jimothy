@@ -4,6 +4,10 @@
 import { spawn } from 'node:child_process';
 /* global fetch */
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+
+/** The Chromium to launch: $CHROMIUM_PATH, the one pre-installed here, or Playwright's own (in CI). */
+export const chromiumPath = process.env.CHROMIUM_PATH ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
 
 const vite = join(process.cwd(), 'node_modules', 'vite', 'bin', 'vite.js');
 

@@ -2,10 +2,10 @@
 // tapping, plays a little of 1-1 with the on-screen buttons, and screenshots each step.
 // usage: node scripts/dev/phone.mjs out-dir
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const out = process.argv[2] ?? '.';
 const server = await serve(4173);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: false });
 page.on('console', (m) => { if ((m.type() === 'warning' || m.type() === 'error') && !m.text().includes('GL Driver')) console.log('[' + m.type() + ']', m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

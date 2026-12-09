@@ -2,10 +2,10 @@
 // afterwards and isn't counted), and that sprite atlases and painted layers come as WebP.
 // usage: npm run build && node scripts/dev/boot-size.mjs
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const BUDGET_MB = 6;
 const server = await serve(4189);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const files = [];
 const pending = [];

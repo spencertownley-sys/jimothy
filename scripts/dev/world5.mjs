@@ -1,11 +1,11 @@
 // Dev probe: exercises the World 5 (the ferry, home) mechanisms in the built game and prints results.
 // usage: npm run build && node scripts/dev/world5.mjs [scenario] [shotDir]
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const only = process.argv[2] && process.argv[2] !== 'all' ? process.argv[2] : undefined;
 const shots = process.argv[3];
 const server = await serve(4183);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => { if (m.type() === 'error' || m.text().includes('[level]')) console.log('[console]', m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.stack));

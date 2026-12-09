@@ -1,10 +1,10 @@
 // Dev probe: exercises the World 2 (Pike Place) mechanisms in the built game and prints results.
 // usage: node scripts/dev/world2.mjs [scenario]
 import { chromium } from '@playwright/test';
-import { serve } from './serve.mjs';
+import { chromiumPath, serve } from './serve.mjs';
 const only = process.argv[2];
 const server = await serve(4178);
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => { if (m.type() === 'error') console.log('[error]', m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

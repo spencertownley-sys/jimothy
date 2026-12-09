@@ -1,10 +1,9 @@
 // Dev probe: the title screen's painted loop, Reduce motion, and the Continue progress card.
 // usage: npm run build && node scripts/dev/title.mjs
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
-const server = spawn('npx', ['vite', 'preview', '--port', '4187', '--host', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+import { chromiumPath, serve } from './serve.mjs';
+const server = await serve(4187);
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const results = [];
 const check = (name, ok, info = '') => { results.push([name, ok]); console.log(ok ? 'PASS' : 'FAIL', name, info); };
 
