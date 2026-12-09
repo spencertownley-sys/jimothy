@@ -102,6 +102,12 @@ async function networkOr(event, net, cached) {
   return { res, live: Boolean(res) };
 }
 
+/**
+ * Pages that came from a newer release than this worker (a deploy this worker hasn't been replaced by yet).
+ * Their maps and art always wait for the network: last release's cached copy could mismatch the new code.
+ */
+const newer = new Set();
+
 /** What a link that isn't the game (the launch page, say) shows when there's no connection. */
 const offlinePage = () =>
   new Response(
@@ -123,10 +129,11 @@ self.addEventListener('fetch', (event) => {
     const cached = () =>
       caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit ?? (isGame ? caches.match('./', { ignoreVary: true }) : undefined));
     event.respondWith(
-      networkOr(event, net, cached).then(({ res, live }) => {
+      networkOr(event, net, cached).then(async ({ res, live }) => {
         if (!res) return offlinePage();
         if (live && res.ok) {
           const copy = res.clone();
+          if (isGame && event.resultingClientId && HASHES['./'] && (await digest(res.clone())) !== HASHES['./']) newer.add(event.resultingClientId);
           event.waitUntil(caches.open(CACHE).then((c) => c.put(req, copy)));
         }
         return res;
@@ -146,9 +153,12 @@ self.addEventListener('fetch', (event) => {
     return res;
   };
   const cached = () => caches.match(req, { ignoreSearch: true, ignoreVary: true });
+  const fallback = () => cached().then((hit) => hit ?? Response.error());
   event.respondWith(
     stamped
       ? cached().then((hit) => hit ?? fetch(req).then(keep))
-      : networkOr(event, fetch(req).then(keep), cached).then(({ res }) => res ?? Response.error()),
+      : newer.has(event.clientId)
+        ? fetch(req).then(keep, fallback)
+        : networkOr(event, fetch(req).then(keep), cached).then(({ res }) => res ?? Response.error()),
   );
 });
