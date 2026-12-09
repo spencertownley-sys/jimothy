@@ -105,7 +105,8 @@ export class ControlsScene extends Phaser.Scene {
     this.menu = new Menu(this, W / 2 - 370, 128, items, { gap, fontSize: 22, width: 740 });
     this.menu.onCancel = () => this.back();
     const intro = showKeys || showPad ? 'Choose an action, then press the key or button you want for it.' : 'Connect a keyboard or gamepad to change its keys and buttons.';
-    this.prompt = uiText(this, W / 2, H - 46, intro, { fontSize: 20, color: COLORS.mist, display: false }).setOrigin(0.5);
+    // bigger on a phone, where the canvas is scaled down to about 40%
+    this.prompt = uiText(this, W / 2, touch ? H - 60 : H - 46, intro, { fontSize: touch ? 26 : 20, color: COLORS.mist, display: false, align: 'center', wordWrapWidth: 820 }).setOrigin(0.5);
     window.addEventListener('keydown', this.onKey, { capture: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', this.onKey, { capture: true }));
     this.input_.reset();
