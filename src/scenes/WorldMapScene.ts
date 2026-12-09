@@ -9,14 +9,11 @@ import { TOTAL_GEODUCKS } from '../data/gallery';
 import { STORIES } from '../data/stories';
 import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
 import { levelMissing, NEEDS_CONNECTION } from '../levels/LevelLoader';
+import { continueStop, neighbourStop, SECRET_GEODUCKS, SECRET_LEVEL } from '../levels/progress';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
 import { COLORS, smallSize, uiText } from '../ui/text';
 import { wantsTouchControls } from '../ui/TouchControls';
 import { loadingBar } from '../ui/loadingBar';
-
-/** The secret stop past the ferry, and what it takes to open it. */
-const SECRET_LEVEL = 'S';
-const SECRET_GEODUCKS = 30;
 
 interface MapData {
   toast?: string;
@@ -39,10 +36,13 @@ export class WorldMapScene extends Phaser.Scene {
     super({ key: 'WorldMap' });
   }
 
-  /** The map shows one neighbourhood at a time: the world of the level in focus. */
+  /**
+   * The map shows one neighbourhood at a time: the world of the level in focus. With no focus given
+   * (Continue) that is the furthest open stop, never the secret one, so opening the secret stop
+   * between preload and create can't change which world's art is needed.
+   */
   private focusOf(data?: MapData): string {
-    const save = Save.get();
-    return data?.focus ?? save.unlocked[save.unlocked.length - 1];
+    return data?.focus ?? continueStop(Save.get().unlocked);
   }
 
   preload(): void {
@@ -55,6 +55,9 @@ export class WorldMapScene extends Phaser.Scene {
     const H = CONFIG.HEIGHT;
     this.busy = false;
     this.input_.reset();
+    // Phaser keeps the last start data when a scene is started with none (Title > Continue), so a
+    // stale focus, bus ride or toast would come back: forget it once this map closes
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.sys.settings.data = {}; });
     const save = Save.get();
     let toast = data?.toast;
     // 30 geoducks: Capitol Hill After Dark opens up, one stop past the ferry
@@ -214,19 +217,21 @@ export class WorldMapScene extends Phaser.Scene {
 
   private moveTo(i: number): void {
     if (i < 0 || i >= this.levels.length) {
-      // step off the end of this map onto the next / previous world, if you've been there
-      const other = mapLevels().filter((l) => l.world === this.world + (i < 0 ? -1 : 1));
-      const target = i < 0 ? other[other.length - 1] : other[0];
-      if (target && Save.get().unlocked.includes(target.id)) {
+      // step off the end of this map onto the nearest open stop in an earlier / later world
+      const target = neighbourStop(this.world, i < 0 ? -1 : 1, Save.get().unlocked);
+      if (target) {
         AudioManager.sfx('menu_move');
-        this.scene.restart({ focus: target.id });
-      } else if (target?.id === SECRET_LEVEL) {
+        this.scene.restart({ focus: target });
+      } else if (i > 0 && mapLevels().find((l) => l.world === this.world + 1)?.id === SECRET_LEVEL) {
         this.toast(`Something is going on past the ferry. (${Save.totalGeoducks()}/${SECRET_GEODUCKS} geoducks)`);
       }
       return;
     }
     if (!Save.get().unlocked.includes(this.levels[i].id)) {
-      AudioManager.sfx('menu_back');
+      // past the furthest open stop: the only way on is the secret stop, once it is open
+      const secret = i > this.index ? neighbourStop(this.world, 1, Save.get().unlocked) : undefined;
+      if (secret) this.scene.restart({ focus: secret });
+      AudioManager.sfx(secret ? 'menu_move' : 'menu_back');
       return;
     }
     AudioManager.sfx('menu_move');

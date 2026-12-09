@@ -4,7 +4,7 @@ import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
 import { Save } from '../core/save/Save';
 import { TOTAL_GEODUCKS } from '../data/gallery';
-import { mapLevels } from '../levels/LevelDef';
+import { countedStops } from '../levels/progress';
 import { WORLDS } from '../levels/worlds';
 import { COLORS, smallSize, uiText } from '../ui/text';
 import { fmtRun } from './HUDScene';
@@ -37,7 +37,8 @@ export class StatsScene extends Phaser.Scene {
     uiText(this, W / 2, 104, "JIMOTHY'S SEATTLE", { fontSize: 42, color: COLORS.amber }).setOrigin(0.5);
 
     const save = Save.get();
-    const stops = mapLevels().filter((l) => l.file);
+    // the secret stop (and its world's stamp) only shows up once it is open
+    const stops = countedStops(save.unlocked);
     const cleared = stops.filter((l) => save.cleared.includes(l.id));
     const locals = stops.filter((l) => save.bestTimes[l.id] !== undefined && save.bestTimes[l.id] <= l.par * 1000);
     const bestSum = cleared.reduce((n, l) => n + (save.bestTimes[l.id] ?? 0), 0);
@@ -67,9 +68,9 @@ export class StatsScene extends Phaser.Scene {
       this.add.circle(x, y, 40, full ? 0x5e8c5a : 0x1c2426, full ? 1 : 0.6).setStrokeStyle(4, full ? 0xf2b35b : 0x3a3633);
       uiText(this, x, y, `${ducks}/${here.length * 3}`, { fontSize: 18, color: full ? COLORS.paper : COLORS.mist, display: false }).setOrigin(0.5);
       // phones: bigger, and two-word names wrap so they stay under their own stamp
-      const label = uiText(this, x, y + 46, WORLDS[w]?.name ?? `World ${w}`, { fontSize: smallSize(14, 22), color: COLORS.mist, display: false, align: 'center', wordWrapWidth: gap - 8 }).setOrigin(0.5, 0);
+      const label = uiText(this, x, y + 46, WORLDS[w]?.name ?? `World ${w}`, { fontSize: smallSize(18, 22), color: COLORS.mist, display: false, align: 'center', wordWrapWidth: gap - 8 }).setOrigin(0.5, 0);
       const split = save.speedrun.splits[`W${w}`];
-      if (save.options.speedrun && split !== undefined) uiText(this, x, label.y + label.height + 2, fmtRun(split), { fontSize: smallSize(14, 22), color: COLORS.amber, display: false }).setOrigin(0.5, 0);
+      if (save.options.speedrun && split !== undefined) uiText(this, x, label.y + label.height + 2, fmtRun(split), { fontSize: smallSize(18, 22), color: COLORS.amber, display: false }).setOrigin(0.5, 0);
     });
 
     uiText(this, W / 2, H - 28, data?.ending ? 'any button: back to the title' : 'any button to go back', { fontSize: smallSize(16), color: COLORS.mist, display: false }).setOrigin(0.5);
