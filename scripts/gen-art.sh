@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 C=art/concept
 OUT=art/sprites
 rm -rf "$OUT"
-mkdir -p "$OUT"/{jimothy,enemies,items,blocks,ui,props,fremont}
+mkdir -p "$OUT"/{jimothy,enemies,items,blocks,ui,props,fremont,ferry}
 
 # cut <sheet> <geometry WxH+X+Y> <target-height> <out.png>
 cut() {
@@ -503,6 +503,70 @@ convert $BG/bg_pillars_mid.png -channel RGB -fx 'sat=max(r,max(g,b))-min(r,min(g
 convert $HF/135_map_fremont.jpg -resize '1280x720!' -quality 86 $BG/map_fremont.jpg
 # ---- Story panels -------------------------------------------------------------------------------
 for pair in 136:sunday 137:bridge 138:troll 139:postcard_w4; do
+  n=${pair%%:*}; name=${pair#*:}
+  f=$(ls $HF/${n}_*.jpg)
+  convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg
+done
+# ======================================================================================
+# World 5 — The Ferry: 5-1 Walk-On Passenger, 5-2 Home, the ending (141-161)
+# Everything here goes in the `ferry` atlas, which loads when you first reach World 5.
+# ======================================================================================
+F5=$OUT/ferry
+# ---- Ferry props: cargo crate (sliding one-way platform), life ring, bench, snack bar, ramp ---
+cutfill $HF/145_ferry_props.jpg 368x308+64+426 $F5/crate.png -resize 96x
+cutfill $HF/145_ferry_props.jpg 281x286+491+432 $F5/lifering.png -resize 56x
+cutfill $HF/145_ferry_props.jpg 360x255+824+477 $F5/bench.png -resize 120x
+cutfill $HF/145_ferry_props.jpg 398x361+1205+374 $F5/snackbar.png -resize x190
+cutfill $HF/145_ferry_props.jpg 378x246+1622+493 $F5/ramp.png -resize 200x
+# ---- Orcas: the breaching platform, a back-and-fin, a spray plume ---------------------------
+cutfill $HF/146_orca.jpg 790x620+42+232 $F5/orca.png -resize 190x
+cutfill $HF/146_orca.jpg 721x308+758+494 $F5/orca_back.png -resize 170x
+cutfill $HF/146_orca.jpg 421x560+1544+239 $F5/splash.png -resize x150
+# ---- Car deck: a hatchback, a pickup, the passengers who take photos -----------------------
+# (the 147 sheet drew each car twice, overlapping: the cars come from the clean 161 sheet)
+cutfill $HF/161_cars.jpg 575x278+196+350 $F5/car.png -resize 200x
+cutfill $HF/161_cars.jpg 826x328+1072+300 $F5/pickup.png -resize 250x
+# the passengers came with a pale sticker glow: eat into the edge to lose it
+cutfill $HF/147_cars_passengers.jpg 513x372+1464+402 $F5/passengers.png -channel A -morphology Erode Disk:10 +channel -trim +repage -resize x150
+# ---- The wheelhouse and its bridge wing (Geoduck #3 sits up there) ------------------------
+cutfill $HF/148_wheelhouse.jpg 1673x1004+181+59 $F5/wheelhouse.png -resize 560x
+# ---- Home: the cedar with its glowing hollow, Mom, ferns, a mossy log ---------------------
+# the sky between the cedar's branches is enclosed, so key the sheet grey everywhere (nothing on it is grey)
+convert $HF/153_forest_props.jpg -crop 812x1093+43+0 +repage -alpha set -fuzz 8% \
+  -transparent "$(convert $HF/153_forest_props.jpg -format '%[pixel:p{5,5}]' info:)" -trim +repage -resize x640 $F5/cedar.png
+cutfill $HF/153_forest_props.jpg 309x385+861+680 $F5/mom.png -resize x110
+cutfill $HF/153_forest_props.jpg 426x449+1177+627 $F5/ferns.png -resize x120
+cutfill $HF/153_forest_props.jpg 382x239+1607+816 $F5/log.png -resize 150x
+for f in $F5/*.png; do
+  convert "$f" -alpha extract -threshold 50% -define connected-components:area-threshold=400 \
+    -define connected-components:mean-color=true -connected-components 8 $TMP/mask.png
+  convert "$f" \( +clone -alpha extract $TMP/mask.png -compose multiply -composite \) \
+    -alpha off -compose copy_opacity -composite -trim +repage "$f"
+done
+# ---- Tilesets: green steel deck over a white hull (5-1), moss and roots (5-2) --------------
+tileset deck $HF/144_deck_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350
+tileset forest $HF/152_moss_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350 58
+# ---- Parallax --------------------------------------------------------------------------
+convert $HF/141_ferry_far.jpg -resize x720 $TMP/sf.png; mirror $TMP/sf.png $TMP/sf2.png
+convert $TMP/sf2.png -quality 84 $BG/bg_sound_far.jpg
+# the cabin's shaded white walls are as grey as the sheet: flood the sky in from the top edge only
+cbg=$(convert $HF/142_ferry_cabin_mid.jpg -format '%[pixel:p{5,5}]' info:)
+convert $HF/142_ferry_cabin_mid.jpg -alpha set -fuzz 4% -fill none \
+  -draw "matte 2,2 floodfill" -draw "matte 400,2 floodfill" -draw "matte 800,2 floodfill" -draw "matte 1200,2 floodfill" \
+  -draw "matte 1600,2 floodfill" -draw "matte 2045,2 floodfill" -draw "matte 2,700 floodfill" -draw "matte 2045,700 floodfill" \
+  -trim +repage -resize x420 $TMP/cab.png
+mirror $TMP/cab.png $BG/bg_cabin_mid.png
+# the railing sits behind the deck tiles: tall enough that its top shows over the deck
+keygrey $HF/143_ferry_rail_near.jpg $BG/bg_rail_near.png 230 1024 5
+convert $HF/150_forest_far.jpg -resize x720 $TMP/hf.png; mirror $TMP/hf.png $TMP/hf2.png
+convert $TMP/hf2.png -quality 84 $BG/bg_island_far.jpg
+keygrey $HF/151_forest_mid.jpg $BG/bg_cedars_mid.png 720 5 5
+# full screen height, so the trunks run off the top of the screen (Rainier shows between them)
+# World 5 map (the terminal, the crossing, the island and its cedar); the credits backdrop
+convert $HF/149_map_ferry.jpg -resize '1280x720!' -quality 86 $BG/map_ferry.jpg
+convert $HF/159_credits_bg.jpg -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $BG/credits.jpg
+# ---- Story panels: boarding, the island, the crate, Mom, the new cedar ----------------------------
+for pair in 154:ferry 155:island 156:crate 157:mom 160:cedar; do
   n=${pair%%:*}; name=${pair#*:}
   f=$(ls $HF/${n}_*.jpg)
   convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg

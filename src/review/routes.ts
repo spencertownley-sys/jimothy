@@ -56,13 +56,13 @@ const enemyNear = (gs: GameScene, id: string, col: number, range: number) =>
  * moments that matter: blocks to bonk, geoducks to grab, things to wait for.
  */
 /** Wait on the first arena ledge for the goose to land dizzy, then drop on it. */
-function gooseRound(note: string): RouteCmd[] {
+function gooseRound(note: string, waitCol = 218, minCol = 217): RouteCmd[] {
   const goose = (gs: GameScene): number => (gs.reviewBoss()?.x ?? gs.player.x) / T - 0.5;
   // a short run-up: 2½ tiles short of wherever it landed (never into the left wall)
-  const runUp = (gs: GameScene): number => Math.max(217, goose(gs) - 2.5);
+  const runUp = (gs: GameScene): number => Math.max(minCol, goose(gs) - 2.5);
   const alive = (gs: GameScene): boolean => gs.reviewBoss() !== undefined;
   const round: RouteCmd[] = [
-    { to: 218, note },
+    { to: waitCol, note },
     { until: (gs) => { const g = gs.reviewBoss(); return !g || g.mode === 'stun'; } },
     { to: runUp, tol: 20, sprint: true, noJump: true, note: 'Dizzy! Stomp it' },
     { jump: 300, to: goose, sprint: true, done: (gs) => gs.reviewBoss()?.mode !== 'stun' },
@@ -132,6 +132,33 @@ function trollStompRound(note: string): RouteCmd[] {
     { jump: 300, to: trollCol, sprint: true, done: (gs) => gs.player.lastGrounded },
   ];
   return round.map((c) => ({ ...c, when: trollAlive }));
+}
+
+/** 5-1: hop onto a sliding cargo crate centred near `col`, from the deck edge at `standCol`. */
+const crateHop = (col: number, standCol: number, note?: string): RouteCmd[] => [
+  { to: standCol, tol: 8, noJump: true, note },
+  { jump: 300, to: moverCol(col), done: (gs) => gs.player.lastGrounded },
+];
+
+/**
+ * 5-1: wait at the deck edge `standCol` for the orca that surfaces at `col` to start across, hop
+ * down onto its back and ride until past `offCol`, then jump up onto the far deck at `landCol`.
+ */
+function rideOrca(col: number, standCol: number, offCol: number, landCol: number, note: string, find?: (gs: GameScene) => { x: number; visible: boolean } | undefined): RouteCmd[] {
+  const orca = find ?? ((gs: GameScene) => gs.reviewMover(col));
+  // wait well back from the edge (a gust can blow him 3-4 tiles), then a running jump onto it
+  const go = (gs: GameScene): boolean => {
+    const m = orca(gs);
+    return Boolean(m && m.visible && m.x > (standCol + 4.6) * T && m.x < (standCol + 6) * T);
+  };
+  return [
+    { to: standCol, tol: 8, noJump: true, note },
+    { until: go, max: 14000 },
+    { jump: 300, sprint: true, to: (gs) => (orca(gs)?.x ?? gs.player.x) / T + 0.3, done: (gs) => gs.player.lastGrounded },
+    // (it bobs, so "grounded" flickers: ride on until he's past the far edge, or in the water)
+    { until: (gs) => gs.player.x > offCol * T || gs.player.body.bottom > 13.4 * T, max: 6000, note: 'Ride along' },
+    { jump: 300, to: landCol, sprint: true },
+  ];
 }
 
 export const ROUTES: Record<string, RouteCmd[]> = {
@@ -460,6 +487,62 @@ export const ROUTES: Record<string, RouteCmd[]> = {
     ...[1, 2, 3, 4, 5].flatMap((i) => trollRound(i === 1 ? 'Phase 1: wait on the pillar for his slam, then stomp him while he\u2019s dazed' : '')),
     ...Array.from({ length: 16 }, (_, i) => i + 1).flatMap((i) => trollStompRound(i === 1 ? 'Phase 2: wind, and every slam smashes a pillar. Any stomp counts now' : '')),
     { to: 53, note: 'A very large friend. The ferry is that way' },
+  ],
+  '5-1': [
+    { note: 'Walk-On Passenger: the deck rolls, and the wind gusts (watch for spray)' },
+    { to: 11, note: 'Teriyaki in the ? block' },
+    { jump: 300 },
+    { wait: 650 },
+    { to: 30, note: 'Car roofs are ledges; runaway carts roll down the lanes' },
+    { to: 66, note: 'PLEASE DO NOT FEED JIMOTHY' },
+    { to: 118, note: 'The snack bar: bump the pretzel sign' },
+    { jump: 300 },
+    { to: 123, noJump: true, note: 'Geoduck #1 pops out on top: a running jump onto it' },
+    { to: 120.4, sprint: true, noJump: true, tol: 20 },
+    { jump: 300, to: 117.9, sprint: true },
+    { to: 129, note: 'Checkpoint' },
+    ...crateHop(139, 135.4, 'Cargo crates slide with the swell'),
+    { jump: 300, to: 145, sprint: true },
+    ...crateHop(156, 152.4),
+    { jump: 300, to: moverCol(160), done: (gs) => gs.player.lastGrounded },
+    { jump: 300, to: 164.5, sprint: true },
+    { to: 168, note: 'Double Shot in the ? block' },
+    { jump: 300 },
+    { wait: 650 },
+    ...rideOrca(177, 172, 184.6, 187, 'Orcas! Hop down onto its back and ride across'),
+    ...rideOrca(194, 189, 214.4, 217.5, 'The long crossing: the long orca carries Geoduck #2', (gs) => {
+      const d = gs.reviewGeoduck(1);
+      return d ? { x: d.x, visible: true } : gs.reviewMover(194);
+    }),
+    { to: 219, note: 'Checkpoint' },
+    ...rideOrca(227, 222, 234.6, 237.5, 'One more'),
+    { to: 244, note: 'The sun deck: the goose is back' },
+    ...gooseRound('Two stomps this time. Wait for it to hit the wall', 243, 242),
+    ...[1, 2, 3, 4, 5, 6, 7].flatMap(() => gooseRound('Again', 243, 242)),
+    { to: 272.4, tol: 8, noJump: true, note: 'Up the crates to the wheelhouse roof' },
+    { jump: 300, to: 274.6 },
+    { to: 275.4, tol: 6, noJump: true },
+    { jump: 300, to: 280 },
+    { to: 284.4, tol: 8, noJump: true, note: 'Down onto the bridge wing\u2019s railing' },
+    { jump: 150, to: 286 },
+    { to: 289.2, tol: 6, noJump: true, note: 'Wait for a tailwind, then the long jump: Geoduck #3' },
+    { until: (gs) => gs.reviewWind > 0, max: 9000 },
+    { jump: 300, to: 296.5, sprint: true },
+    { to: 313, note: 'Down the ramp onto the island' },
+  ],
+  '5-2': [
+    { note: 'Home: a forest path at dusk. No enemies; friendly crows drop lattes' },
+    { to: 27.6, tol: 8, noJump: true, note: 'Geoduck #1 on the mossy log' },
+    { jump: 300, to: 30 },
+    { jump: 300, dir: 0 },
+    { to: 58.2, tol: 8, noJump: true, note: 'Geoduck #2 over the plank' },
+    { jump: 300, to: 61.3 },
+    { jump: 300, dir: 0 },
+    { to: 102, note: 'Geoduck #3, just sitting there' },
+    { to: 108, note: 'The last ? block' },
+    { jump: 300 },
+    { wait: 1200 },
+    { to: 125, note: 'Mom is waiting at the new cedar. Into the hollow' },
   ],
   '1-1-bonus': [
     { note: 'Storm Drain: lattes along the pipes' },

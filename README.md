@@ -6,7 +6,7 @@ TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebas
 **Play it:** https://spencertownley-sys.github.io/jimothy/
 **Launch page:** https://spencertownley-sys.github.io/jimothy/launch/ (a static page in `public/launch/`: scrolling plays a Higgsfield-generated film of Jimothy's trip across Seattle, then worlds, enemies, controls and a Play button)
 
-**Status:** Worlds 1 to 4 are playable end to end, with saving:
+**Status:** the whole story is playable, Worlds 1 to 5 and the ending, with saving:
 - **World 1 · Ballard** — 1-1 "Welcome to Ballard" (with the storm-drain bonus room), 1-2 "The
   Locks", 1-3 "Golden Gardens at Dusk" (Canada Goose mini-boss), then the World 1 postcard.
 - **World 2 · Pike Place** — 2-1 "Market Arcade" (ride thrown salmon, dahlia bounce pads, the
@@ -26,6 +26,11 @@ TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebas
   waterfall, the crows' nest at the top), 4-BOSS "The Bridge Troll" (jump his shockwaves, stomp him
   from a pillar while he's dazed; in phase 2 a dandelion wind blows, his slams smash the pillars and
   he lobs car husks you can stand on; win and he becomes a friend), then the World 4 postcard.
+- **World 5 · The Ferry** — 5-1 "Walk-On Passenger" (the deck rolls and the cargo crates slide with
+  it; gusts of wind, telegraphed by spray; orcas surface over the open water and you ride their
+  backs; a car deck where nobody may feed Jimothy; a goose rematch on the sun deck), 5-2 "Home"
+  (a quiet forest path at dusk, friendly crows dropping lattes, an empty last ? block, Mom at the
+  new cedar), then the ending and the end credits.
 
 Every level after 1-1 opens with a short painted cutscene the first time you enter it from the map;
 the map shows one neighbourhood at a time (◀ ▶ past the last stop to change world). See

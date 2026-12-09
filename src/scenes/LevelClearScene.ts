@@ -89,8 +89,11 @@ export class LevelClearScene extends Phaser.Scene {
       // ride the bus from the level just cleared to the next stop on the map
       const map = { scene: 'WorldMap', data: { focus: this.data_.next ?? this.data_.levelId, from: this.data_.levelId } };
       // end of a world: its postcard first
-      const postcard = levelById(this.data_.levelId)?.postcard;
-      if (postcard) this.scene.start('Intro', { story: postcard, then: map });
+      const def = levelById(this.data_.levelId);
+      const postcard = def?.postcard;
+      // the last level: the ending, then the credits roll
+      const then = def?.after === 'credits' ? { scene: 'Credits', data: { ending: true } } : map;
+      if (postcard) this.scene.start('Intro', { story: postcard, then });
       else this.scene.start(map.scene, map.data);
     }
   }

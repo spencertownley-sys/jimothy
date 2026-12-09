@@ -127,3 +127,23 @@ Files here are 2048 px JPEG copies of the originals.
 | 137_story_bridge.jpg | 4-2 cutscene: under the bridge | b84e0f9b-ecbf-4ab3-b6ea-fbb54adf2953 |
 | 138_story_troll.jpg | 4-BOSS cutscene: the troll and the crate | 8b08321f-bb40-42ba-94c9-1ef5fb287b29 |
 | 139_postcard_fremont.jpg | World 4 postcard: a very large friend | 5f772906-c9d8-472b-a0a6-19742f615436 |
+| 141_ferry_far.jpg | World 5 far layer: Puget Sound, the Olympics, clouds | 974b1dd7-3507-4caf-a98d-377fc1fd94b6 |
+| 142_ferry_cabin_mid.jpg | 5-1 mid layer: the ferry’s white-and-green upper cabin | 0d9ded7c-ab36-4534-8463-9f7776aa437f |
+| 143_ferry_rail_near.jpg | 5-1 near layer: deck railing with life rings | 77ca4886-e061-4056-8219-0172522c2d6a |
+| 144_deck_tex.jpg | 5-1 deck tileset texture: green tread plate over a riveted white hull | e09f1c78-16f4-4865-9c14-227635de3f7e |
+| 145_ferry_props.jpg | ferry props: cargo crate (sliding platform), life ring, bench, snack bar with pretzel sign, car ramp (5-1 exit) | 1b72476e-e754-4fb5-8dd2-bd0cd4b53adb |
+| 146_orca.jpg | orcas: breaching, back-and-fin (the swimming platform), spray plume | 3fd369ea-4e84-45b3-9c0d-cff27be2221f |
+| 147_cars_passengers.jpg | car-deck passengers taking photos (its doubled cars are unused) | 539ef74f-2c1d-4c2f-9548-2b4fe566c27c |
+| 148_wheelhouse.jpg | the ferry wheelhouse with its bridge wing and the captain | 6fd9e57c-d876-4cea-bb6d-001e2175bdae |
+| 149_map_ferry.jpg | World 5 map (the terminal, the crossing, the island and its cedar) | 3dc89757-3e60-49bb-a175-dd282686feff |
+| 150_forest_far.jpg | 5-2 far layer: island forest at dusk with Mount Rainier | b2b221f6-2c82-4a57-8db7-a4dbce92b5e3 |
+| 151_forest_mid.jpg | 5-2 mid layer: mossy cedar trunks and ferns | 06377cf9-90fd-4611-a4b4-aebfdb231908 |
+| 152_moss_tex.jpg | 5-2 tileset texture: moss, needles, roots | f673b91d-ad3a-4ccd-94ac-6f78155ea608 |
+| 153_forest_props.jpg | the new cedar with its glowing hollow (5-2 exit), Mom, ferns, mossy log | 18dfc3ca-0c33-4364-a99a-892d945341d1 |
+| 154_story_ferry.jpg | 5-1 cutscene: boarding the ferry, the crate on the car deck | 6d931566-22cf-43ad-be78-c38043ebed57 |
+| 155_story_island.jpg | 5-2 cutscene: the island, the parked truck | 6c5846fb-3558-4e04-9814-fa8b2ca6dfa9 |
+| 156_story_crate.jpg | ending: the crate pops open, the gaze tumbles out | b7086e0d-48a1-4e64-b941-15168595680f |
+| 157_story_mom.jpg | ending: Mom finds Jimothy | 6a6a62b3-3c92-4a36-90ca-4a421d31d8f0 |
+| 159_credits_bg.jpg | end credits backdrop: the skyline in the rain | 07c0e56d-572d-4454-8216-d7b9a99ffcd2 |
+| 160_story_cedar.jpg | ending: the new cedar under Rainier (regen of a three-panel attempt) | 6671116b-2cdb-44a8-9233-303ad13ce519 |
+| 161_cars.jpg | car-deck cars: hatchback and pickup (no badges) | 6035dcaf-b4af-4f49-ab32-351c72541cfb |
