@@ -4,6 +4,7 @@ import type { Enemy } from './Enemy';
 import { BananaSlug } from './BananaSlug';
 import { BridgeTroll } from './BridgeTroll';
 import { CanadaGoose } from './CanadaGoose';
+import { CrowDJ } from './CrowDJ';
 import { Crow } from './Crow';
 import { Freeze } from './Freeze';
 import { HoppingCone } from './HoppingCone';
@@ -24,6 +25,7 @@ export const ENEMY_FACTORIES: Record<string, Factory> = {
   freeze: (s, x, y, o) => new Freeze(s, x, y, o),
   scooter: (s, x, y, o) => new RogueScooter(s, x, y, o),
   troll: (s, x, y, o) => new BridgeTroll(s, x, y, o),
+  crowdj: (s, x, y, o) => new CrowDJ(s, x, y, o),
 };
 
 const warned = new Set<string>();
@@ -42,6 +44,7 @@ export function spawnEnemy(scene: Phaser.Scene, id: string, x: number, y: number
 
 export { Enemy } from './Enemy';
 export { CanadaGoose } from './CanadaGoose';
+export { CrowDJ } from './CrowDJ';
 export { BridgeTroll } from './BridgeTroll';
 export { Freeze } from './Freeze';
 export type { EnemyContext } from './Enemy';

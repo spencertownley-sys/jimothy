@@ -84,6 +84,7 @@ const fremontTileset = smallTileset('fremont');
 const bridgeTileset = smallTileset('bridge');
 const deckTileset = smallTileset('deck');
 const forestTileset = smallTileset('forest');
+const capitolTileset = smallTileset('capitol');
 const plazaTileset = smallTileset('plaza', [0, 1, 2, 3].map((i) => ({ id: W1.TOP - 1 + i, properties: [{ name: 'surface', type: 'string', value: 'wet' }] })));
 
 const propList = (props) =>
@@ -1386,3 +1387,93 @@ console.log('maps written: 4-1, 4-2, 4-B');
   writeFileSync(join(OUT, '5-2.tmj'), JSON.stringify(h.toJSON()));
 }
 console.log('maps written: 5-1, 5-2');
+
+// ------------------------------------------------------------------------------------
+// SECRET "Capitol Hill After Dark" — 12 screens (300 tiles), difficulty 5. Opens on the map at
+// 30 geoducks. Neon, wet sidewalks, giant bubble teas that bounce like trampolines, a stone cone
+// fountain, a rainbow crosswalk that keeps Jimothy invincible for as long as he's on it, a queue
+// of Freezes outside a club, and the karaoke bar where the Crow DJ drops the beat.
+// Geoducks: over the cone fountain (#1), high over the rainbow crosswalk (#2), a hidden block
+// behind the bar (#3). Exit: the night bus.
+// ------------------------------------------------------------------------------------
+{
+  const c = new MapBuilder(300, 15, { music: 'capitol', parallaxSet: 'capitol', timeLimit: 0, wind: 0, autoScroll: 0, par: 150, name: 'Capitol Hill After Dark' }, capitolTileset);
+  const A = { atlas: 'capitol' };
+  const tea = (x, kind = 'milk') => c.obj('bouncepad', x - 1, 11, { w: 2, props: { style: `bubbletea_${kind}` } });
+  // Screen 1: the top of the hill
+  c.solid(0, 33, 12);
+  c.obj('player_spawn', 2, 11, { name: 'start' });
+  c.obj('sign', 4.5, 8, { w: 3.6, h: 4, props: { text: 'CAPITOL HILL\nAFTER DARK\n(you made it)' } });
+  c.obj('qblock', 9, 8, { props: { item: 'teriyaki' } });
+  c.prop('neonmic', 14, 6, { h: 2.6, w: 1.8, ...A });
+  c.lattes([12, 13, 14, 15, 16], 10);
+  c.obj('enemy:crow', 20, 11, { props: { dir: -1 } });
+  c.obj('enemy:cone', 27, 11, { props: { dir: -1 } });
+  // Screens 2-3: bubble teas over the gaps (they bounce like the Fremont canopies)
+  c.obj('sign', 29.5, 8, { w: 3, h: 4, props: { text: 'BUBBLE TEA\nbounces' } });
+  tea(32);
+  c.solid(39, 46, 12);
+  tea(44, 'taro');
+  c.lattes([35, 36, 37], 6);
+  c.lattes([48, 49, 50], 5);
+  c.solid(53, 90, 12);
+  c.obj('enemy:crow', 58, 11, { props: { dir: -1 } });
+  c.obj('enemy:scooter', 64, 11, { props: { dir: -1 } });
+  // Screen 4: the cone fountain. A bubble tea in front of it: Geoduck #1 over the tip.
+  tea(70);
+  c.prop('cone', 76, 11, { h: 5.4, w: 3.8, ...A });
+  c.obj('geoduck', 76, 4, { props: { index: 0 } });
+  c.lattes([79, 80, 81], 10);
+  c.obj('enemy:cone', 84, 11, { props: { dir: -1 } });
+  c.obj('checkpoint', 88, 10, { w: 1, h: 2, name: 'cp1' });
+  // Screens 5-6: the rainbow crosswalk. On it, Jimothy is invincible: plough through.
+  c.solid(91, 160, 12);
+  c.obj('sign', 95, 8, { w: 3.6, h: 4, props: { text: 'RAINBOW\nCROSSWALK\nwalk tall' } });
+  c.obj('rainbow', 100, 8, { w: 32, h: 4 });
+  for (const x of [100, 120]) c.prop('crosswalk', x + 10, 12, { h: 0.85, w: 20, front: true, ...A });
+  for (const [x, id] of [[104, 'crow'], [107, 'slug'], [110, 'cart'], [113, 'cone'], [116, 'crow'], [121, 'freeze'], [124, 'cart'], [127, 'crow'], [129, 'slug']]) {
+    c.obj(`enemy:${id}`, x, 11, { props: { dir: -1 } });
+  }
+  c.lattes([102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130], 10);
+  tea(118, 'taro');
+  c.obj('geoduck', 118, 2, { props: { index: 1 } });
+  c.prop('discoball', 134, 4, { h: 2, w: 2, ...A });
+  c.obj('enemy:crow', 140, 11, { props: { dir: -1 } });
+  c.obj('qblock', 146, 8, { props: { item: 'jacket' } });
+  c.obj('enemy:scooter', 154, 11, { props: { dir: -1 } });
+  // Screens 7-8: the queue outside the club. Freezes in a line; fire-escape planks overhead.
+  c.solid(161, 169, 12);
+  c.plank(171, 173, 9);
+  c.solid(175, 210, 12);
+  c.obj('sign', 176, 8, { w: 3, h: 4, props: { text: 'THE LINE\nis the\nfloor' } });
+  c.plank(179, 186, 9);
+  c.plank(189, 196, 9);
+  for (const x of [181, 185, 190, 194]) c.obj('enemy:freeze', x, 11);
+  c.lattes([180, 182, 184, 186, 189, 191, 193, 195], 7);
+  c.obj('checkpoint', 200, 10, { w: 1, h: 2, name: 'cp2' });
+  c.obj('enemy:crow', 205, 11, { props: { dir: -1 } });
+  // Screen 9: an island in a gap, a bubble tea on it, a gull above
+  c.solid(216, 218, 12);
+  tea(217);
+  c.obj('enemy:seagull', 220, 5, { props: { dir: -1 } });
+  c.solid(224, 299, 12);
+  c.lattes([212, 213, 220, 221, 222], 6);
+  c.obj('enemy:cone', 232, 11, { props: { dir: -1 } });
+  c.prop('neonmic', 238, 7, { h: 2.6, w: 1.8, ...A });
+  c.obj('enemy:crow', 244, 11, { props: { dir: -1 } });
+  // Screens 10-11: the karaoke bar. The Crow DJ on the stage; waves roll across the dance floor.
+  c.prop('karaoke', 273, 11, { h: 9.6, w: 21, ...A });
+  c.obj('arena', 254, 0, { w: 36, h: 12 });
+  c.prop('discoball', 268, 2, { h: 2, w: 2, ...A });
+  c.obj('qblock', 262, 8, { props: { item: 'geoduck:2', hidden: true } });
+  // the stage is three high: a bubble tea on the dance floor is the only way up
+  tea(277, 'taro');
+  c.block(281, 289, 9, 11);
+  c.prop('djbooth', 288, 8, { h: 3.2, w: 4.6, ...A });
+  c.obj('enemy:crowdj', 285, 8, { props: { floor: 12, left: 255, emit: 281 } });
+  c.lattes([292, 293, 294], 10);
+  c.obj('exit', 295, 9, { w: 4, h: 3, props: { vehicle: 'bus' } });
+  c.block(298, 299, 0, 11);
+  writeFileSync(join(OUT, 'S.tmj'), JSON.stringify(c.toJSON()));
+}
+console.log('maps written: S');

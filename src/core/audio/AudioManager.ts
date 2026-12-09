@@ -56,6 +56,8 @@ const SFX: Record<string, Tone[]> = {
   crunch: [{ f: 220, f2: 60, d: 0.3, w: 'sawtooth', g: 0.08 }],
   gust: [{ f: 400, f2: 900, d: 0.8, w: 'triangle', g: 0.03 }],
   shiphorn: [{ f: 110, f2: 108, d: 1.6, w: 'sawtooth', g: 0.07 }],
+  scratch: [{ f: 900, f2: 300, d: 0.25, w: 'sawtooth', g: 0.05 }],
+  wub: [{ f: 70, f2: 45, d: 0.5, w: 'square', g: 0.1 }],
 };
 
 // Procedural loops standing in for the real tracks (§7.1). Notes are semitone offsets from A3.
@@ -127,6 +129,8 @@ const SAMPLE_SFX: Record<string, { file: string; gain: number }> = {
   crunch: { file: 'sfx_crunch', gain: 0.55 },
   gust: { file: 'sfx_gust', gain: 0.5 },
   shiphorn: { file: 'sfx_shiphorn', gain: 0.5 },
+  scratch: { file: 'sfx_scratch', gain: 0.6 },
+  wub: { file: 'sfx_wub', gain: 0.55 },
 };
 
 interface MusicFile {
@@ -160,6 +164,8 @@ const MUSIC_FILES: Record<string, MusicFile> = {
   ferry: { file: 'ferry', gain: 0.42 }, // "Let It Go (Instrumental Version)" – Pastis
   home: { file: 'home', gain: 0.45 }, // "Pirates And Princesses" – Johannes Bornlöf
   credits: { file: 'credits', gain: 0.45 }, // "Brother John's Farewell" – Brightarm Orchestra
+  capitol: { file: 'capitol', gain: 0.42 }, // "Catch Up" – Falcon Dives
+  crowdj: { file: 'crowdj', gain: 0.42 }, // "When You Move (Instrumental Version)" – Stonekeepers
 };
 
 type LoadState = 'loading' | 'ready' | 'failed';

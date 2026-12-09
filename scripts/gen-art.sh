@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 C=art/concept
 OUT=art/sprites
 rm -rf "$OUT"
-mkdir -p "$OUT"/{jimothy,enemies,items,blocks,ui,props,fremont,ferry}
+mkdir -p "$OUT"/{jimothy,enemies,items,blocks,ui,props,fremont,ferry,capitol}
 
 # cut <sheet> <geometry WxH+X+Y> <target-height> <out.png>
 cut() {
@@ -567,6 +567,47 @@ convert $HF/149_map_ferry.jpg -resize '1280x720!' -quality 86 $BG/map_ferry.jpg
 convert $HF/159_credits_bg.jpg -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $BG/credits.jpg
 # ---- Story panels: boarding, the island, the crate, Mom, the new cedar ----------------------------
 for pair in 154:ferry 155:island 156:crate 157:mom 160:cedar; do
+  n=${pair%%:*}; name=${pair#*:}
+  f=$(ls $HF/${n}_*.jpg)
+  convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg
+done
+# ======================================================================================
+# Secret — Capitol Hill After Dark (162-172). Everything here goes in the `capitol` atlas.
+# ======================================================================================
+FS=$OUT/capitol
+# ---- Bubble-tea bounce pads, the cone fountain, neon mic, disco ball, a sound wave --------
+cutfill $HF/166_capitol_props.jpg 286x506+59+308 $FS/bubbletea_milk.png -resize 84x
+cutfill $HF/166_capitol_props.jpg 288x506+379+308 $FS/bubbletea_taro.png -resize 84x
+cutfill $HF/166_capitol_props.jpg 365x510+677+329 $FS/cone.png -resize x260
+cutfill $HF/166_capitol_props.jpg 264x405+1054+375 $FS/neonmic.png -resize x130
+cutfill $HF/166_capitol_props.jpg 317x287+1361+444 $FS/discoball.png -resize 96x
+cutfill $HF/166_capitol_props.jpg 265x247+1720+445 $FS/soundwave.png -resize x76
+# ---- The Crow DJ (art faces left): bobbing, scratching, dizzy; and the DJ booth ------------
+cutfill $HF/168_crow_dj.jpg 406x429+66+202 $FS/crowdj_idle.png -resize x150
+cutfill $HF/168_crow_dj.jpg 460x421+493+210 $FS/crowdj_scratch.png -resize x150
+cutfill $HF/168_crow_dj.jpg 390x395+989+236 $FS/crowdj_dazed.png -resize x140
+cutfill $HF/168_crow_dj.jpg 530x368+1442+346 $FS/djbooth.png -resize 230x
+for f in $FS/*.png; do
+  convert "$f" -alpha extract -threshold 50% -define connected-components:area-threshold=300 \
+    -define connected-components:mean-color=true -connected-components 8 $TMP/mask.png
+  convert "$f" \( +clone -alpha extract $TMP/mask.png -compose multiply -composite \) \
+    -alpha off -compose copy_opacity -composite -trim +repage "$f"
+done
+# the karaoke bar's stage: a big backdrop prop behind the Crow DJ's arena
+convert $HF/169_karaoke_stage.jpg -resize 1040x $FS/karaoke.png
+# the rainbow crosswalk, flattened into a strip of paint on the street
+convert $HF/167_rainbow_crosswalk.jpg -crop 1400x300+0+390 +repage -resize '960x40!' $FS/crosswalk.png
+# ---- Tileset: wet neon sidewalk over old brick ---------------------------------------------
+tileset capitol $HF/165_sidewalk_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350
+# ---- Parallax --------------------------------------------------------------------------
+convert $HF/162_capitol_far.jpg -resize x720 $TMP/cf.png; mirror $TMP/cf.png $TMP/cf2.png
+convert $TMP/cf2.png -quality 84 $BG/bg_capitol_far.jpg
+keygrey $HF/163_capitol_mid.jpg $BG/bg_capitol_mid.png 420 5 5
+# the sheet came with a few blurry pale 'ghost' buildings in the sky: drop pale, colourless pixels
+convert $BG/bg_capitol_mid.png -channel A -fx 'sat=max(r,max(g,b))-min(r,min(g,b)); (sat<0.1 && lightness>0.5) ? 0 : a' +channel $BG/bg_capitol_mid.png
+keygrey $HF/164_capitol_near.jpg $BG/bg_capitol_near.png 260 5 5
+convert $HF/170_map_capitol.jpg -resize '1280x720!' -quality 86 $BG/map_capitol.jpg
+for pair in 171:capitol 172:postcard_secret; do
   n=${pair%%:*}; name=${pair#*:}
   f=$(ls $HF/${n}_*.jpg)
   convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg

@@ -1,5 +1,5 @@
 // Data table that drives every enemy: speeds, hp, hitboxes, atlas frames (Tech Spec §1.3 #4).
-export type EnemyId = 'seagull' | 'crow' | 'freeze' | 'scooter' | 'cone' | 'slug' | 'cart' | 'goose' | 'troll';
+export type EnemyId = 'seagull' | 'crow' | 'freeze' | 'scooter' | 'cone' | 'slug' | 'cart' | 'goose' | 'troll' | 'crowdj';
 
 export interface EnemyDef {
   id: EnemyId;
@@ -25,6 +25,7 @@ export const ENEMIES: Record<EnemyId, EnemyDef> = {
   cone: { id: 'cone', frame: 'cone', speed: 140, hp: 1, stompable: true, w: 32, h: 48, turnAtEdges: false, params: { hopVy: -520, hopEveryMs: 900 } },
   slug: { id: 'slug', frame: 'slug', speed: 35, hp: 1, stompable: true, w: 64, h: 28, turnAtEdges: true, params: {} },
   cart: { id: 'cart', frame: 'cart_run', speed: 60, hp: 1, stompable: true, w: 64, h: 56, turnAtEdges: true, params: { chargeSpeed: 380, losRange: 420, losHeight: 90, chargeMs: 1600, coolMs: 900 } },
+  crowdj: { id: 'crowdj', bird: true, frame: 'crowdj_idle', speed: 0, hp: 3, stompable: true, w: 70, h: 120, turnAtEdges: false, params: { phase2Hp: 1, idleMs: 1400, idleMs2: 900, gapMs: 700, gapMs2: 520, afterMs: 700, dazedMs: 2600, dazedMs2: 2000, waveSpeed: 300, waveSpeed2: 380, highLift: 78 } },
   troll: { id: 'troll', frame: 'troll_idle', speed: 50, hp: 6, stompable: true, w: 112, h: 236, turnAtEdges: false, params: { phase2Hp: 3, idleMs: 1100, raiseMs: 800, recoverMs: 600, throwMs: 650, dazedMs: 2200, flightMs: 900, huskMs: 4000, throwRange: 520, shockSpeed: 430, shockRange: 900, windVx: 110, eyeHits: 3 } },
   goose: { id: 'goose', bird: true, frame: 'goose_honk', speed: 110, hp: 3, stompable: true, w: 70, h: 72, turnAtEdges: true, params: { chargeSpeed: 360, honkMs: 900, stunMs: 2000, idleMs: 700, hopVy: -980, hopMaxVx: 320, phase2Hp: 1, hurtMs: 700 } },
 };

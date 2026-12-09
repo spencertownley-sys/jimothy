@@ -360,6 +360,39 @@ export const STORIES: Record<string, Story> = {
       },
     ],
   },
+  // The secret level (30 geoducks)
+  S: {
+    music: 'capitol',
+    beats: [
+      {
+        image: 'story:capitol',
+        caption: 'Capitol Hill, after dark. Thirty geoducks will get you\ninvited anywhere. Even here.',
+        zoom: [1.0, 1.1],
+        focus: { x: 0.42, y: 0.6 },
+        holdMs: 5600,
+      },
+      {
+        image: 'story:capitol',
+        caption: 'A crow in headphones was running the karaoke night.\nHe had heard about Jimothy.',
+        zoom: [1.1, 1.18],
+        focus: { x: 0.72, y: 0.3 },
+        sfx: [{ name: 'scratch', at: 400 }],
+        holdMs: 5200,
+      },
+    ],
+  },
+  'postcard-secret': {
+    music: 'crowdj',
+    beats: [
+      {
+        image: 'story:postcard_secret',
+        caption: 'Jimothy has acquired: a residency.\nThursdays. Bring lattes.',
+        zoom: [1.0, 1.06],
+        focus: { x: 0.5, y: 0.5 },
+        holdMs: 6500,
+      },
+    ],
+  },
   // The ending: plays after 5-2, then the credits roll (LevelDef.after).
   ending: {
     music: 'home',
