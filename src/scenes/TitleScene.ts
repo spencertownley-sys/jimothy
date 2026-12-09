@@ -124,10 +124,12 @@ export class TitleScene extends Phaser.Scene {
     const stops = mapLevels().filter((l) => l.file);
     const done = stops.filter((l) => save.cleared.includes(l.id)).length;
     const x = W - 60;
-    this.add.rectangle(x - 190, 608, 400, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
-    uiText(this, x - 370, 572, 'CONTINUE FROM', { fontSize: 15, color: COLORS.mist, display: false }).setOrigin(0, 0.5).setDepth(5);
-    uiText(this, x - 370, 604, at ? `${at.id}  ${at.name}` : '', { fontSize: 24, color: COLORS.amber }).setOrigin(0, 0.5).setDepth(5);
-    uiText(this, x - 370, 640, `${done} of ${stops.length} stops  ·  ${Save.totalGeoducks()} of ${TOTAL_GEODUCKS} geoducks`, { fontSize: 17, display: false })
+    // on a phone the disclaimer is two bigger lines, so the card sits higher to stay clear of it
+    const y = wantsTouchControls() ? 580 : 608;
+    this.add.rectangle(x - 190, y, 400, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
+    uiText(this, x - 370, y - 36, 'CONTINUE FROM', { fontSize: smallSize(15, 20), color: COLORS.mist, display: false }).setOrigin(0, 0.5).setDepth(5);
+    uiText(this, x - 370, y - 4, at ? `${at.id}  ${at.name}` : '', { fontSize: 24, color: COLORS.amber }).setOrigin(0, 0.5).setDepth(5);
+    uiText(this, x - 370, y + 32, `${done} of ${stops.length} stops  ·  ${Save.totalGeoducks()} of ${TOTAL_GEODUCKS} geoducks`, { fontSize: smallSize(17, 21), display: false })
       .setOrigin(0, 0.5).setDepth(5);
   }
 

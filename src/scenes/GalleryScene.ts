@@ -60,7 +60,7 @@ export class GalleryScene extends Phaser.Scene {
         const img = this.add.image(x, y, key);
         img.setScale(Math.max(CW / img.width, CH / img.height));
         img.setCrop((img.width - CW / img.scale) / 2, (img.height - CH / img.scale) / 2, CW / img.scale, CH / img.scale);
-        uiText(this, x - CW / 2 + 10, y + CH / 2 - 16, c.title, { fontSize: 16 }).setOrigin(0, 0.5);
+        uiText(this, x - CW / 2 + 10, y + CH / 2 - 16, c.title, { fontSize: smallSize(16, 20) }).setOrigin(0, 0.5);
       } else {
         this.add.rectangle(x, y, CW, CH, 0x1c2426, 0.92);
         uiText(this, x, y - 10, '?', { fontSize: 44, color: '#5b5753' }).setOrigin(0.5);
