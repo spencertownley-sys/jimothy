@@ -1,8 +1,7 @@
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { serve } from './serve.mjs';
 const id = process.argv[2] ?? '1-1';
-const server = spawn('npx', ['vite', '--port', '4182', '--host', '127.0.0.1', '--strictPort'], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+const server = await serve(4182, { dev: true });
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

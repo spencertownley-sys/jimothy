@@ -1,8 +1,7 @@
 // Dev probe for the rest of the 1-1 flow: ? block → Teriyaki, drain → bonus → back, exit → Level Clear.
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
-const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--host', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+import { serve } from './serve.mjs';
+const server = await serve(4173);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => { if (!m.text().includes('GL Driver') && !m.text().includes('Phaser v')) console.log('[console:' + m.type() + ']', m.text()); });

@@ -2,7 +2,7 @@
 // usage: node scripts/dev/review.mjs [level] [--shots dir] [--trace]
 //   --trace prints Jimothy's position every second of the route (find where a route goes wrong)
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { serve } from './serve.mjs';
 const args = process.argv.slice(2);
 const only = args.find((a) => /^(\d-[\dB]|S$)/.test(a));
 const shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null;
@@ -10,8 +10,7 @@ const trace = args.includes('--trace');
 // --look 20,25.5 : after charting, seek to these seconds and screenshot + print Jimothy's state
 const look = args.includes('--look') ? args[args.indexOf('--look') + 1].split(',').map(Number) : [];
 const port = 4181;
-const server = spawn('npx', ['vite', '--port', String(port), '--host', '127.0.0.1', '--strictPort'], { cwd: process.cwd(), stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+const server = await serve(port, { dev: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
 const ids = only ? [only] : ['1-1', '1-1-bonus', '1-2', '1-3', '2-1', '2-2', '2-3', '3-1', '3-2', '3-3', '4-1', '4-2', '4-B', '5-1', '5-2', 'S'];
 const T = 48;

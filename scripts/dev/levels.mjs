@@ -1,11 +1,10 @@
 // Dev probe: screenshot points of interest across 1-2 through 3-3 plus their cutscenes.
 // usage: node scripts/dev/levels.mjs out-dir [level]
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { serve } from './serve.mjs';
 const out = process.argv[2] ?? '.';
 const only = process.argv[3];
-const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--host', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+const server = await serve(4173);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => { if (m.type() === 'warning' || m.type() === 'error') { if (!m.text().includes('GL Driver')) console.log('[' + m.type() + ']', m.text()); } });

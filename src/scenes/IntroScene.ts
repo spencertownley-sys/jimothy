@@ -5,6 +5,7 @@ import { getInput } from '../core/input';
 import { STORIES, type StoryBeat } from '../data/stories';
 import { queueStory } from '../levels/worlds';
 import { COLORS, FONT_BODY, uiText } from '../ui/text';
+import { loadingBar } from '../ui/loadingBar';
 
 export interface StorySceneData {
   /** key into STORIES; defaults to the opening */
@@ -43,6 +44,7 @@ export class IntroScene extends Phaser.Scene {
   preload(): void {
     const data = this.sys.settings.data as StorySceneData | undefined;
     queueStory(this, data?.story ?? 'opening');
+    loadingBar(this, 'Unpacking the story…');
   }
 
   create(data?: StorySceneData): void {

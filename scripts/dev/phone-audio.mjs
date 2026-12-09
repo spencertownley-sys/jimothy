@@ -3,10 +3,9 @@
 // actually running (browsers only allow it after a finger-up, not a finger-down).
 // usage: node scripts/dev/phone-audio.mjs [device name]
 import { chromium, devices } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { serve } from './serve.mjs';
 const name = process.argv[2] ?? 'Pixel 7';
-const server = spawn('npx', ['vite', '--port', '4184', '--host', '127.0.0.1', '--strictPort'], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+const server = await serve(4184, { dev: true });
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--autoplay-policy=user-gesture-required'] });
 const ctx = await browser.newContext({ ...devices[name] });
 const page = await ctx.newPage();

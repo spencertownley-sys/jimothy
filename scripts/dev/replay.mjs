@@ -3,10 +3,9 @@
 // usage: npm run build && node scripts/dev/replay.mjs
 /* global sessionStorage */
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
+import { serve } from './serve.mjs';
 import { readFileSync } from 'node:fs';
-const server = spawn('npx', ['vite', 'preview', '--port', '4183', '--host', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+const server = await serve(4183);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
 const results = [];
 const check = (name, ok, info = '') => { results.push([name, ok]); console.log(ok ? 'PASS' : 'FAIL', name, info); };
