@@ -21,6 +21,8 @@ export interface PlayerHost {
   onPowerChanged(power: PowerState): void;
   onFlannel(active: boolean): void;
   onExtraLife(): void;
+  /** Assist: an extra heart soaked up a hit */
+  onShieldUsed?(): void;
   onThrow(x: number, y: number, dir: 1 | -1): void;
   /** god mode (route review): called instead of dying */
   rescue?(): void;
@@ -45,6 +47,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   god = false;
   /** hits taken this life (the goose fight's no-damage geoduck reads it) */
   hitsTaken = 0;
+  /** Assist "extra hearts": hits soaked up before the power-up is lost */
+  shield = 0;
   /** sideways speed borrowed from the platform he's riding this step (the scene adds and removes it) */
   carryVx = 0;
   /** vertical speed at the end of the last step, before the next collision zeroes it */
@@ -360,6 +364,15 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   hurt(cause: HurtCause = 'other'): boolean {
     if (this.god) return false;
     if (this.invulnerable || this.fsm === 'Dead' || this.fsm === 'Victory' || this.freezeMs > 0) return false;
+    if (this.shield > 0) {
+      this.shield -= 1;
+      this.hitsTaken += 1;
+      AudioManager.sfx('hurt');
+      Haptics.pulse(cause === 'bird' ? 'peck' : 'hurt');
+      this.iframesMs = CONFIG.HURT_IFRAMES_MS;
+      this.host.onShieldUsed?.();
+      return true;
+    }
     const next = powerAfterHit(this.power);
     this.hitsTaken += 1;
     if (next === 'dead') {

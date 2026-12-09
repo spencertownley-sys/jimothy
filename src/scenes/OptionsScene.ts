@@ -7,11 +7,7 @@ import { Save } from '../core/save/Save';
 import { Menu } from '../ui/Menu';
 import { COLORS, uiText } from '../ui/text';
 
-interface OptionsData {
-  back: string;
-  levelId?: string;
-  resumeGame?: boolean;
-}
+import type { OptionsData } from './ControlsScene';
 
 export class OptionsScene extends Phaser.Scene {
   private menu!: Menu;
@@ -45,11 +41,11 @@ export class OptionsScene extends Phaser.Scene {
       { label: 'Drizzle', value: () => onOff(o.drizzle), onLeft: () => { o.drizzle = !o.drizzle; commit(); }, onRight: () => { o.drizzle = !o.drizzle; commit(); } },
       { label: 'Reduce motion', value: () => onOff(o.reduceMotion), onLeft: () => { o.reduceMotion = !o.reduceMotion; commit(); }, onRight: () => { o.reduceMotion = !o.reduceMotion; commit(); } },
       { label: 'Vibration', value: () => onOff(o.haptics), onLeft: () => { o.haptics = !o.haptics; commit(); if (o.haptics) Haptics.pulse('bump'); }, onRight: () => { o.haptics = !o.haptics; commit(); if (o.haptics) Haptics.pulse('bump'); } },
-      { label: 'Gamepad', value: () => (o.gamepadPreset === 'modern' ? 'Modern (A = jump)' : 'Classic (↑ = jump)'), onLeft: () => { o.gamepadPreset = o.gamepadPreset === 'classic' ? 'modern' : 'classic'; commit(); }, onRight: () => { o.gamepadPreset = o.gamepadPreset === 'classic' ? 'modern' : 'classic'; commit(); } },
+      { label: 'Controls', value: () => '›', onSelect: () => this.scene.start('Controls', this.data_) },
+      { label: 'Assist', value: () => (o.assist.shield || o.assist.infiniteLives || o.assist.speed < 1 ? 'On ›' : '›'), onSelect: () => this.scene.start('Assist', this.data_) },
       { label: 'Back', onSelect: () => this.back() },
-    ], { gap: 44, fontSize: 26, width: 680 });
+    ], { gap: 42, fontSize: 26, width: 680 });
     this.menu.onCancel = () => this.back();
-    uiText(this, W / 2, H - 70, 'Key remapping arrives in v1.1', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
     this.input_.reset();
   }
 

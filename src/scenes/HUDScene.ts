@@ -7,6 +7,7 @@ import { COLORS, uiText } from '../ui/text';
 /** Runs in parallel over GameScene. Paw hearts, latte count, geoduck silhouettes, optional timer. */
 export class HUDScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
+  private shields: Phaser.GameObjects.Image[] = [];
   private latteText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private ducks: Phaser.GameObjects.Image[] = [];
@@ -15,6 +16,8 @@ export class HUDScene extends Phaser.Scene {
   private powerIcon!: Phaser.GameObjects.Image;
   private onUpdate = (s: HudState): void => this.apply(s);
   private onToast = (t: string): void => this.toast(t);
+  private onHint = (t: string): void => this.hint(t);
+  private hintBox?: Phaser.GameObjects.Container;
   private onPower = (kind: string): void => this.flashPower(kind);
   private onBoss = (b: BossState | null): void => this.showBoss(b);
   private boss?: Phaser.GameObjects.Container;
@@ -26,6 +29,8 @@ export class HUDScene extends Phaser.Scene {
   create(): void {
     this.add.rectangle(24, 24, 300, 120, 0x1c2426, 0.35).setOrigin(0);
     this.hearts = [0, 1, 2].map((i) => this.add.image(48 + i * 40, 50, 'ui', 'heart_full'));
+    // Assist "extra hearts": smaller blue hearts after the three
+    this.shields = [0, 1].map((i) => this.add.image(166 + i * 30, 50, 'ui', 'heart_full').setScale(0.72).setTint(0x7fc0de).setVisible(false));
     this.add.image(48, 100, 'items', 'latte').setScale(0.8);
     this.latteText = uiText(this, 72, 100, '×00', { fontSize: 26, color: COLORS.paper }).setOrigin(0, 0.5);
     this.ducks = [0, 1, 2].map((i) => this.add.image(170 + i * 50, 100, 'ui', 'geoduck_silhouette').setScale(0.75));
@@ -35,13 +40,31 @@ export class HUDScene extends Phaser.Scene {
     this.toastText = uiText(this, CONFIG.WIDTH / 2, 60, '', { fontSize: 36, color: COLORS.amber }).setOrigin(0.5).setAlpha(0);
     bus.on(EV.HUD_UPDATE, this.onUpdate);
     bus.on(EV.HUD_TOAST, this.onToast);
+    bus.on(EV.HUD_HINT, this.onHint);
     bus.on(EV.HUD_POWER, this.onPower);
     bus.on(EV.HUD_BOSS, this.onBoss);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       bus.off(EV.HUD_UPDATE, this.onUpdate);
       bus.off(EV.HUD_TOAST, this.onToast);
+      bus.off(EV.HUD_HINT, this.onHint);
       bus.off(EV.HUD_POWER, this.onPower);
       bus.off(EV.HUD_BOSS, this.onBoss);
+    });
+  }
+
+  /** A tutorial line on a chalkboard strip under the HUD; stays ~4.5 s or until the next one. */
+  private hint(text: string): void {
+    this.hintBox?.destroy();
+    this.hintBox = undefined;
+    if (!text) return;
+    const t = uiText(this, 0, 0, text, { fontSize: 24, color: COLORS.paper, display: false, align: 'center' }).setOrigin(0.5);
+    const bg = this.add.rectangle(0, 0, t.width + 48, t.height + 22, 0x1c2a24, 0.88).setStrokeStyle(3, 0x8a6a40);
+    const box = this.add.container(CONFIG.WIDTH / 2, 178, [bg, t]).setAlpha(0);
+    this.hintBox = box;
+    this.tweens.add({ targets: box, alpha: 1, duration: 200 });
+    this.time.delayedCall(4500, () => {
+      if (this.hintBox !== box) return;
+      this.tweens.add({ targets: box, alpha: 0, duration: 300, onComplete: () => box.destroy() });
     });
   }
 
@@ -65,7 +88,8 @@ export class HUDScene extends Phaser.Scene {
       if (g && this.lastDucks.length && !this.lastDucks[i] && this.ducks[i]) this.pop(this.ducks[i], this.ducks[i].scale);
     });
     this.lastDucks = [...s.geoducks];
-    this.livesText.setText(`🦝 ×${s.lives}`);
+    this.livesText.setText(s.infiniteLives ? '🦝 ×∞' : `🦝 ×${s.lives}`);
+    this.shields.forEach((h, i) => h.setVisible(i < (s.shield ?? 0)));
     this.ducks.forEach((d, i) => {
       if (s.geoducks[i]) d.setTexture('items', 'geoduck').setAlpha(1);
       else d.setTexture('ui', 'geoduck_silhouette').setAlpha(0.8);

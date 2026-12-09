@@ -17,6 +17,7 @@ export class InputManager {
     this.keyboard = new KeyboardSource(resolveKeymap(options.keymap));
     this.gamepad = new GamepadSource();
     this.gamepad.preset = options.gamepadPreset;
+    this.gamepad.padmap = { ...options.padmap };
     this.touch = new TouchSource();
     this.state = new InputState([this.keyboard, this.gamepad, this.touch]);
   }
@@ -25,6 +26,7 @@ export class InputManager {
     const options = Save.get().options;
     this.keyboard.setKeymap(resolveKeymap(options.keymap));
     this.gamepad.preset = options.gamepadPreset;
+    this.gamepad.padmap = { ...options.padmap };
   }
 }
 

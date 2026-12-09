@@ -7,6 +7,9 @@ import { getInput } from '../core/input';
 import { InputState, type InputSource } from '../core/input/InputState';
 import { newRun, RUN_KEY, type RunState } from '../core/run';
 import { Save } from '../core/save/Save';
+import { keyFor, resolveKeymap } from '../core/input/keymap';
+import type { InputKey } from '../core/input/InputState';
+import { wantsTouchControls } from '../ui/TouchControls';
 import { getProp, objectRect, objectType, type TiledObjectLike } from '../core/tiled';
 import { heartsFor, resolveBlockItem, type PowerUpKind } from '../data/powerups';
 import { Brick } from '../entities/blocks/Brick';
@@ -335,6 +338,17 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     }
     this.player = new Player(this, spawn.x, spawn.y, this, this.run.power);
     this.player.god = this.review;
+    // Assist options (never in the route review, which must replay exactly)
+    const assist = Save.get().options.assist;
+    if (!this.review) {
+      this.player.shield = assist.shield;
+      const speed = assist.speed;
+      // a slower world: fixed steps come less often (Arcade timeScale > 1 slows it), and scene
+      // timers and tweens run at the same pace
+      this.physics.world.timeScale = 1 / speed;
+      this.time.timeScale = speed;
+      this.tweens.timeScale = speed;
+    }
     this.lastSafe = { x: spawn.x, y: spawn.y };
     this.spawnObjects();
     this.time.addEvent({ delay: 420, loop: true, callback: () => { for (const l of this.lattes.getChildren() as Latte[]) l.spin(); } });
@@ -591,6 +605,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       return;
     }
     this.timeMs += dtMs;
+    this.tickHints();
     this.hudTick += dtMs;
     if (this.hudTick >= 250) {
       this.hudTick = 0;
@@ -1678,8 +1693,12 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.pushHud();
   }
 
+  onShieldUsed(): void {
+    this.pushHud();
+  }
+
   onPlayerDied(): void {
-    this.run.lives -= 1;
+    if (!Save.get().options.assist.infiniteLives) this.run.lives -= 1;
     this.run.power = 'small';
     this.registry.set(RUN_KEY, this.run);
     if (this.run.lives > 0) {
@@ -2014,6 +2033,39 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.time.delayedCall(700, () => e.destroy());
   }
 
+  private hintsShown = 0;
+
+  /** First-play hints in 1-1: one line each as Jimothy reaches the thing it explains. */
+  private tickHints(): void {
+    if (this.review || this.def.id !== '1-1') return;
+    const o = Save.get().options;
+    if (o.hintsDone) return;
+    const k = resolveKeymap(o.keymap);
+    const touch = wantsTouchControls();
+    const key = (a: InputKey, touchName: string): string => (touch ? touchName : keyFor(k, a));
+    const hints: [number, string][] = [
+      [0, `Move with ${key('left', 'the d-pad')}${touch ? '' : ` and ${key('right', '')}`}`],
+      [12, `Press ${key('jump', 'Jump')} to jump. Hold it to jump higher.`],
+      [29, 'Jump up into ? blocks to see what is inside'],
+      [36, 'Land on a seagull to stomp it'],
+      [66, `Hold ${key('down', 'down')} to crouch under the porch`],
+      [88, `Hold ${key('b', 'B')} to sprint`],
+      [108, 'Touch a checkpoint to save your place'],
+      [190, `Some storm drains lead somewhere. Press ${key('down', 'down')} on one.`],
+    ];
+    const tx = this.player.x / CONFIG.TILE;
+    // starting from a checkpoint: skip straight to the hint for where he is
+    while (this.hintsShown + 1 < hints.length && hints[this.hintsShown + 1][0] <= tx) this.hintsShown++;
+    if (this.hintsShown < hints.length && this.timeMs > 700 && tx >= hints[this.hintsShown][0]) {
+      bus.emit(EV.HUD_HINT, hints[this.hintsShown][1]);
+      this.hintsShown++;
+      if (this.hintsShown === hints.length) {
+        o.hintsDone = true;
+        Save.commit();
+      }
+    }
+  }
+
   private toast(text: string): void {
     bus.emit(EV.HUD_TOAST, text);
   }
@@ -2027,6 +2079,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       geoducks: [...this.run.geoducksFound],
       timeMs: this.run.elapsedMs + this.timeMs,
       power: this.player.power,
+      shield: this.player.shield,
+      infiniteLives: Save.get().options.assist.infiniteLives,
     };
     bus.emit(EV.HUD_UPDATE, state);
   }

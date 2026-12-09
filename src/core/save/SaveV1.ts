@@ -8,7 +8,32 @@ export interface SaveOptions {
   drizzle: boolean;
   reduceMotion: boolean;
   haptics: boolean;
+  /** gamepad button index per remappable action (jump, a, b, start); empty = the preset's */
+  padmap: Record<string, number>;
+  /** on-screen controls: size multiplier, d-pad on the right, and where the d-pad and Jump sit (0 top .. 1 bottom) */
+  touchUi: TouchUi;
+  assist: Assist;
+  /** the 1-1 first-play hints have been shown (or turned off) */
+  hintsDone: boolean;
 }
+
+export interface TouchUi {
+  size: number;
+  swap: boolean;
+  dpadY: number;
+  jumpY: number;
+}
+
+/** Assist options: extra hits before losing a power-up, no game over, a slower game. */
+export interface Assist {
+  shield: number;
+  infiniteLives: boolean;
+  speed: number;
+}
+
+export const DEFAULT_TOUCH_UI: TouchUi = { size: 1, swap: false, dpadY: 1, jumpY: 0.6 };
+export const DEFAULT_ASSIST: Assist = { shield: 0, infiniteLives: false, speed: 1 };
+export const ASSIST_SPEEDS = [1, 0.85, 0.7] as const;
 
 export interface SaveV1 {
   v: 1;
@@ -40,6 +65,10 @@ export function freshSave(): SaveV1 {
       drizzle: true,
       reduceMotion: false,
       haptics: true,
+      padmap: {},
+      touchUi: { ...DEFAULT_TOUCH_UI },
+      assist: { ...DEFAULT_ASSIST },
+      hintsDone: false,
     },
   };
 }
@@ -85,6 +114,34 @@ export function migrate(raw: unknown): SaveV1 {
       drizzle: opts.drizzle !== false,
       reduceMotion: opts.reduceMotion === true,
       haptics: opts.haptics !== false,
+      padmap: cleanPadmap(opts.padmap),
+      touchUi: cleanTouchUi(opts.touchUi),
+      assist: cleanAssist(opts.assist),
+      hintsDone: opts.hintsDone === true,
     },
   };
+}
+
+const clamp01 = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+
+function cleanPadmap(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) {
+    if (['jump', 'a', 'b', 'start'].includes(k) && typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 32) out[k] = n;
+  }
+  return out;
+}
+
+function cleanTouchUi(v: unknown): TouchUi {
+  const t = (v && typeof v === 'object' ? v : {}) as Partial<TouchUi>;
+  const size = typeof t.size === 'number' && Number.isFinite(t.size) ? Math.min(1.3, Math.max(0.75, t.size)) : DEFAULT_TOUCH_UI.size;
+  return { size, swap: t.swap === true, dpadY: clamp01(t.dpadY, DEFAULT_TOUCH_UI.dpadY), jumpY: clamp01(t.jumpY, DEFAULT_TOUCH_UI.jumpY) };
+}
+
+function cleanAssist(v: unknown): Assist {
+  const a = (v && typeof v === 'object' ? v : {}) as Partial<Assist>;
+  const shield = typeof a.shield === 'number' && [0, 1, 2].includes(a.shield) ? a.shield : 0;
+  const speed = typeof a.speed === 'number' && (ASSIST_SPEEDS as readonly number[]).includes(a.speed) ? a.speed : 1;
+  return { shield, infiniteLives: a.infiniteLives === true, speed };
 }
