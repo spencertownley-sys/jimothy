@@ -4,6 +4,8 @@ import type { TiledObjectLike } from '../../core/tiled';
 import { ENEMIES } from '../../data/entities';
 import { Enemy, type EnemyContext } from './Enemy';
 
+const CRAWL = ['slug_crawl1', 'slug_crawl2', 'slug_crawl3', 'slug_crawl2'];
+
 /** Pacific Northwest banana slug: slow, harmless-looking, leaves a slippery trail behind it. */
 export class BananaSlug extends Enemy {
   private sinceSlime = 0;
@@ -16,6 +18,7 @@ export class BananaSlug extends Enemy {
 
   protected override behave(ctx: EnemyContext): void {
     this.walk(ctx);
+    this.animate(CRAWL, 220, ctx.dtMs, this.def.w, this.def.h);
     this.sinceSlime += Math.abs(this.x - this.lastX);
     this.lastX = this.x;
     if (this.body.blocked.down && this.sinceSlime >= CONFIG.SLIME.DROP_EVERY_PX) {

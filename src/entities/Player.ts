@@ -49,6 +49,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   carryVx = 0;
   /** vertical speed at the end of the last step, before the next collision zeroes it */
   lastVy = 0;
+  /** set on the step he lands: how fast he was falling (the scene turns it into dust) */
+  landImpact = 0;
+  /** a hard landing holds the squash pose this long */
+  landMs = 0;
   private launchMs = 0;
   inPothole = false;
 
@@ -127,7 +131,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.lastGrounded = grounded;
     if (grounded) {
       this.coyoteMs = CONFIG.COYOTE_MS;
-      if (!this.wasGrounded) AudioManager.sfx('land');
+      if (!this.wasGrounded) {
+        AudioManager.sfx('land');
+        this.landImpact = Math.max(1, this.lastVy);
+        if (this.lastVy > 560) this.landMs = 110;
+      }
       // only a real landing ends the jump; a rising platform can still flag "touching" the step
       // after takeoff, and dropping the hold bookkeeping there turned a full jump into a short one
       if (this.body.velocity.y >= 0) this.jump.jumping = false;
@@ -204,6 +212,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private tickTimers(dtMs: number): void {
+    if (this.landMs > 0) this.landMs = Math.max(0, this.landMs - dtMs);
     if (this.iframesMs > 0) this.iframesMs -= dtMs;
     if (this.launchMs > 0) this.launchMs -= dtMs;
     if (this.freezeMs > 0) {
@@ -226,34 +235,51 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return this.host.isSpaceFree(this.x - box.w / 2, this.y - box.h, box.w, box.h - 1);
   }
 
+  /** First frame name the atlas has, so older atlases without the animation frames still work. */
+  private pick(...names: string[]): string {
+    for (const n of names) if (this.texture.has(n)) return n;
+    return names[names.length - 1];
+  }
+
   private poseFrame(): string {
     const p = this.power === 'small' ? 'small' : 'big';
+    const jacket = this.power === 'jacket';
+    const vy = this.body.velocity.y;
     switch (this.fsm) {
       case 'Idle':
-        if (this.power === 'jacket') return 'jacket_idle';
+        if (this.landMs > 0) return jacket ? this.pick('jacket_crouch', 'jacket_idle') : this.pick(`${p}_land`, `${p}_crouch`);
+        if (jacket) return 'jacket_idle';
         return this.idleMs > CONFIG.IDLE_LOOK_MS ? `${p}_look` : `${p}_idle`;
       case 'Run': {
-        const period = Math.abs(this.body.velocity.x) > CONFIG.WALK_MAX + 20 ? 90 : 140;
-        return Math.floor(this.animMs / period) % 2 === 0 ? `${p}_lope` : `${p}_idle`;
+        if (this.landMs > 0 && !jacket) return this.pick(`${p}_land`, `${p}_lope`);
+        const sprint = Math.abs(this.body.velocity.x) > CONFIG.WALK_MAX + 20;
+        const period = sprint ? 62 : 88;
+        const n = jacket ? 8 : 7;
+        const i = (Math.floor(this.animMs / period) % n) + 1;
+        if (jacket) return this.pick(`jacket_run${i}`, 'jacket_idle');
+        return this.pick(`${p}_run${i}`, Math.floor(this.animMs / (sprint ? 90 : 140)) % 2 === 0 ? `${p}_lope` : `${p}_idle`);
       }
       case 'Skid':
-        return `${p}_lope`;
+        return jacket ? this.pick('jacket_run2', 'jacket_idle') : this.pick(`${p}_skid`, `${p}_lope`);
       case 'Jump':
       case 'Fall':
-        return `${p}_hop`;
+        if (jacket) return vy < 0 ? this.pick('jacket_rise', 'jacket_idle') : this.pick('jacket_fall', 'jacket_idle');
+        if (vy < -160) return this.pick(`${p}_rise`, `${p}_hop`);
+        if (vy < 160) return this.pick(`${p}_apex`, `${p}_hop`);
+        return this.pick(`${p}_fall`, `${p}_hop`);
       case 'Crouch':
       case 'CrouchWalk':
-        return `${p}_crouch`;
+        return jacket ? this.pick('jacket_crouch', 'big_crouch') : `${p}_crouch`;
       case 'Hurt':
       case 'Shrink':
       case 'Dead':
-        return `${p}_hurt`;
+        return jacket ? this.pick('jacket_hurt', 'big_hurt') : `${p}_hurt`;
       case 'Grow':
         return Math.floor(this.animMs / 100) % 2 === 0 ? 'small_idle' : 'big_idle';
       case 'Victory':
-        return `${p}_victory`;
+        return jacket ? this.pick('jacket_victory', 'big_victory') : `${p}_victory`;
       case 'Throw':
-        return 'jacket_idle';
+        return this.pick('jacket_throw', 'jacket_idle');
     }
   }
 

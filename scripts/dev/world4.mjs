@@ -126,6 +126,8 @@ if (run('troll')) {
   }
   const gone = await boss();
   check('three phase-2 stomps befriend the troll', !gone, JSON.stringify(gone));
+  const cp = await scene('return gs.run.checkpoint ? gs.run.checkpoint.bossHp ?? null : null;');
+  check('the second half of the fight sets a checkpoint', typeof cp === 'number', JSON.stringify(cp));
   await wait(1500);
   await shot('4-Bfriend');
 }

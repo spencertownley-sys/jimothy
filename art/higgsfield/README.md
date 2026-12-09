@@ -158,3 +158,10 @@ Files here are 2048 px JPEG copies of the originals.
 | 170_map_capitol.jpg | secret map (Capitol Hill at night) | c2fb0de4-2362-4844-9ff0-1cc103a7b496 |
 | 171_story_capitol.jpg | secret cutscene: the neon street, the crow on the karaoke sign | b6d5b036-73e3-4a0e-98d0-210ad176c3fc |
 | 172_postcard_secret.jpg | secret postcard: Jimothy and the Crow DJ on stage | e99d22e1-6cda-4a53-b091-7f4f1f7d6348 |
+| 200_jimothy_run.jpg | Jimothy run cycle, 7 frames (small and big run frames) | 15cee989-f5ab-4376-8d7e-93c01c7df4f1 |
+| 201_jimothy_actions.jpg | Jimothy jump rise, apex, fall, landing squash and skid | 82750c19-91ba-40c6-a113-c948411ff811 |
+| 202_jacket_run.jpg | Rain Jacket run cycle, 8 frames | 4209aa33-95fa-4d30-9873-0224f7550f38 |
+| 203_jacket_actions.jpg | Rain Jacket rise, fall, crouch, hurt, victory, throw | 9271524b-a86b-48a7-b91b-0790d1cbf5b7 |
+| 206_seagull_flap.jpg | seagull wing-flap frames (the crow row on this sheet is unused) | cf6c5ebd-a438-4cb5-932c-d7a46857a436 |
+| 207_slug_crawl.jpg | banana slug crawl frames (the cone row on this sheet is unused) | 6e9ffbfd-4afd-4763-a476-5a31eece6728 |
+| 208_crow_flap.jpg | crow wing-flap frames for flying and diving crows | e5267651-2e9e-4ed4-8240-6cea78d01788 |

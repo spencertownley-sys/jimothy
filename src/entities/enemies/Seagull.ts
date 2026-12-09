@@ -4,6 +4,8 @@ import { getProp, type TiledObjectLike } from '../../core/tiled';
 import { ENEMIES } from '../../data/entities';
 import { Enemy, type EnemyContext } from './Enemy';
 
+const FLAP = ['seagull_flap1', 'seagull_flap2', 'seagull_flap3', 'seagull_flap2'];
+
 /** Goomba with a fry. `swoop: true` in Tiled makes it glide in a sine arc instead of walking. */
 export class Seagull extends Enemy {
   private swoop: boolean;
@@ -22,6 +24,7 @@ export class Seagull extends Enemy {
   }
 
   protected override behave(ctx: EnemyContext): void {
+    this.animate(FLAP, 90, ctx.dtMs, this.def.w, this.def.h, this.swoop ? 'centre' : 'feet');
     // one squawk when it first comes into view, so you hear it coming
     if (!this.squawked && Math.abs(this.x - ctx.player.x) < 560) {
       this.squawked = true;

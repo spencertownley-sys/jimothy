@@ -405,8 +405,14 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     // gone, and a listener left behind would run every fixed step twice after a restart.
     const world = this.physics.world;
     world.on(Phaser.Physics.Arcade.Events.WORLD_STEP, this.stepHandler);
+    const onPoof = (x: number, y: number): void => {
+      this.puff(x, y);
+      this.sparkle(x, y);
+    };
+    this.events.on('enemy-poof', onPoof);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       world.off(Phaser.Physics.Arcade.Events.WORLD_STEP, this.stepHandler);
+      this.events.off('enemy-poof', onPoof);
       window.removeEventListener('keydown', this.onDebugKey);
       this.parallax.destroy();
       this.flock?.destroy();
@@ -560,6 +566,9 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       for (const e of this.enemies.getChildren() as Enemy[]) {
         if (e.isBoss && Phaser.Geom.Rectangle.Contains(this.arena.rect, e.x, e.y - 10)) this.arena.boss = e as Enemy & { mode: string };
       }
+      // back from a mid-fight checkpoint: the boss picks up where the fight was
+      const bossHp = this.run.checkpoint?.levelId === this.def.id ? this.run.checkpoint.bossHp : undefined;
+      if (bossHp !== undefined && this.arena.boss) this.arena.boss.hp = bossHp;
     }
     // the checkpoint he already touched stays lit
     if (this.run.checkpoint?.levelId === this.def.id) {
@@ -638,6 +647,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     for (const d of this.raindrops.getChildren() as RainDrop[]) d.fixedUpdate(dtMs);
 
     if (this.player.fsm !== 'Dead') this.checkZones();
+    this.updateDust(dtMs);
     this.player.lastVy = this.player.body.velocity.y;
     if (this.player.lastGrounded && this.player.body.enable && !this.waterAt(this.player.x)) this.lastSafe = { x: this.player.x, y: this.player.y };
     if (this.review && !this.scroll) this.reviewCamera(false);
@@ -670,9 +680,14 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   override update(): void {
     const cam = this.cameras.main;
     this.parallax.update(cam);
-    // gentle look-ahead in the facing direction; lerped so flipping never jitters the camera
-    const target = -CONFIG.CAMERA.LOOKAHEAD * this.player.facing;
+    // look-ahead in the facing direction that opens up with speed (more screen ahead at a sprint);
+    // lerped so flipping never jitters the camera. A long fall eases the view down a little.
+    const pv = this.player.body.velocity;
+    const speed = Math.min(1, Math.abs(pv.x) / CONFIG.RUN_MAX);
+    const target = -CONFIG.CAMERA.LOOKAHEAD * (0.6 + 0.9 * speed) * this.player.facing;
     cam.followOffset.x = Phaser.Math.Linear(cam.followOffset.x, target, CONFIG.CAMERA.LOOKAHEAD_LERP);
+    const fallTarget = pv.y > 700 ? 40 - Math.min(70, (pv.y - 700) * 0.2) : 40;
+    cam.followOffset.y = Phaser.Math.Linear(cam.followOffset.y, fallTarget, 0.04);
     if (this.debugText) {
       this.debugText.setVisible(this.debugOn);
       if (this.debugOn) this.debugText.setText(`${this.player.debugInfo()} | ${this.def.id} t=${(this.timeMs / 1000).toFixed(1)}s bodies=${this.physics.world.bodies.size}`);
@@ -717,7 +732,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         }
       },
       shake: (ms, intensity) => {
-        if (!Save.get().options.reduceMotion) this.cameras.main.shake(ms, intensity);
+        // capped so stacked slams never smear the screen
+        if (!Save.get().options.reduceMotion) this.cameras.main.shake(Math.min(ms, 400), Math.min(intensity, 0.01));
       },
     };
   }
@@ -1282,6 +1298,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private engageArena(a: Arena): void {
     a.engaged = true;
     const boss = a.boss;
+    if (boss?.bossName) this.bossCard(boss.bossName);
     this.beat('boss', `Boss: ${boss?.bossName.toLowerCase() ?? 'boss'}`);
     a.hitsAtStart = this.player.hitsTaken;
     const T = CONFIG.TILE;
@@ -1529,10 +1546,15 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       const hpBefore = enemy.hp;
       if (enemy.onStomp(this.enemyContext(0))) {
         this.player.bounce(this.input_.get('jump'));
+        // a tiny freeze-frame sells the stomp (longer on a boss hit)
+        this.hitStop(enemy.isBoss && enemy.hp !== hpBefore ? 110 : 55);
         if (!enemy.isBoss) this.beat('stomp', `Stomp: ${ENEMY_NAMES[enemy.def.id] ?? enemy.def.id}`);
         else if (enemy.hp !== hpBefore && enemy.alive) this.beat('boss', `Boss hit! ${enemy.hp} to go`);
       }
-      if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) bus.emit(EV.HUD_BOSS, { name: enemy.bossName, hp: enemy.hp, max: enemy.maxHp });
+      if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) {
+        bus.emit(EV.HUD_BOSS, { name: enemy.bossName, hp: enemy.hp, max: enemy.maxHp });
+        this.bossCheckpoint(enemy);
+      }
       return;
     }
     enemy.onHitPlayer(this.player);
@@ -1548,6 +1570,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   private collectLatte(latte: Latte): void {
+    this.sparkle(latte.x, latte.y);
     latte.destroy();
     this.addLattes(1);
   }
@@ -1905,6 +1928,78 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   // --- vfx / hud ---------------------------------------------------------------------------
+
+  private dustMs = 0;
+
+  /** Dust at his feet: a little trail while he runs fast, a burst when he lands hard. */
+  private updateDust(dtMs: number): void {
+    const p = this.player;
+    const feetY = p.body.bottom;
+    if (p.landImpact > 0) {
+      const hard = p.landImpact > 600;
+      if (p.landImpact > 300) {
+        for (const dir of [-1, 1]) this.dust(p.x + dir * 14, feetY, dir, hard ? 0.75 : 0.5);
+      }
+      p.landImpact = 0;
+    }
+    this.dustMs -= dtMs;
+    if (p.lastGrounded && p.fsm === 'Run' && Math.abs(p.body.velocity.x) > CONFIG.WALK_MAX && this.dustMs <= 0) {
+      this.dustMs = 140;
+      this.dust(p.x - p.facing * 16, feetY, -p.facing, 0.35);
+    }
+    if (p.fsm === 'Skid' && this.dustMs <= 0) {
+      this.dustMs = 70;
+      this.dust(p.x + p.facing * 18, feetY, p.facing, 0.45);
+    }
+  }
+
+  private dust(x: number, y: number, dir: number, size: number): void {
+    const d = this.add.image(x, y - 6, 'blocks', 'puff').setDepth(9).setAlpha(0.55).setScale(size * 0.6).setTint(0xe8dccb);
+    this.tweens.add({ targets: d, x: x + dir * 22, y: y - 16, scale: size * 1.4, alpha: 0, duration: 320, ease: 'Quad.out', onComplete: () => d.destroy() });
+  }
+
+  /** Latte pickup: a small golden sparkle. */
+  private sparkle(x: number, y: number): void {
+    const e = this.add.particles(x, y, 'fx:spark', {
+      speed: { min: 50, max: 140 }, lifespan: 320, quantity: 6, scale: { start: 0.7, end: 0 }, tint: 0xffd27a, emitting: false,
+    }).setDepth(12);
+    e.explode(6);
+    this.time.delayedCall(420, () => e.destroy());
+  }
+
+  /** Freeze the physics for a moment (not in the route review, which must stay frame-exact). */
+  private hitStop(ms: number): void {
+    if (this.review || Save.get().options.reduceMotion) return;
+    const world = this.physics.world;
+    if (world.isPaused) return;
+    world.pause();
+    this.time.delayedCall(ms, () => world.resume());
+  }
+
+  /**
+   * Into a boss's second phase: a checkpoint at the arena's entrance, so a loss there doesn't
+   * mean the whole fight again (QA checklist §4).
+   */
+  private bossCheckpoint(boss: Enemy): void {
+    const p2 = boss.def.params.phase2Hp;
+    const a = this.arena;
+    if (!a || p2 === undefined || boss.hp > p2 || this.run.checkpoint?.bossHp !== undefined) return;
+    const x = a.rect.x + 4 * CONFIG.TILE;
+    this.run.checkpoint = { levelId: this.def.id, x, y: this.groundYAt(x), bossHp: boss.hp };
+    this.beat('checkpoint', 'Checkpoint (second half of the fight)');
+    this.toast('☕ Checkpoint');
+  }
+
+  /** A boss fight opens with its name across the screen. */
+  private bossCard(name: string): void {
+    const W = CONFIG.WIDTH;
+    const H = CONFIG.HEIGHT;
+    const band = this.add.rectangle(W / 2, H * 0.38, W, 120, 0x0d1a17, 0.7).setScrollFactor(0).setDepth(60).setScale(1, 0);
+    const title = uiText(this, W / 2, H * 0.38, name, { fontSize: 56, color: COLORS.amber }).setOrigin(0.5).setScrollFactor(0).setDepth(61).setAlpha(0);
+    this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Quad.out' });
+    this.tweens.add({ targets: title, alpha: 1, x: { from: W / 2 - 60, to: W / 2 }, duration: 320, delay: 120, ease: 'Back.out' });
+    this.tweens.add({ targets: [band, title], alpha: 0, delay: 1700, duration: 400, onComplete: () => { band.destroy(); title.destroy(); } });
+  }
 
   private puff(x: number, y: number): void {
     const p = this.add.image(x, y, 'blocks', 'puff').setDepth(12).setAlpha(0.9);
