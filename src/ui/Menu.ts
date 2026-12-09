@@ -70,7 +70,9 @@ export class Menu {
     this.items.forEach((item, i) => this.values[i].setText(item.value ? item.value() : ''));
   }
 
-  update(input: InputState): void {
+  update(state: InputState): void {
+    // fixed menu keys (arrows, Enter, Esc, pad A/B): a remap never changes how menus work
+    const input = state.menu;
     const n = this.items.length;
     if (input.justPressed('down')) {
       AudioManager.sfx('menu_move');

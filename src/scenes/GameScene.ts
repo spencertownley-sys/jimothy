@@ -7,9 +7,8 @@ import { getInput } from '../core/input';
 import { InputState, type InputSource } from '../core/input/InputState';
 import { newRun, RUN_KEY, type RunState } from '../core/run';
 import { Save } from '../core/save/Save';
-import { keyFor, resolveKeymap } from '../core/input/keymap';
+import { controlName, helpDevice } from '../ui/controlLabels';
 import type { InputKey } from '../core/input/InputState';
-import { wantsTouchControls } from '../ui/TouchControls';
 import { getProp, objectRect, objectType, type TiledObjectLike } from '../core/tiled';
 import { heartsFor, resolveBlockItem, type PowerUpKind } from '../data/powerups';
 import { Brick } from '../entities/blocks/Brick';
@@ -288,6 +287,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     else delete tweens.getDelta;
     this.ending = false;
     this.timeMs = 0;
+    // the scene object is reused on restart: start the 1-1 hints over (turned back On in Assist)
+    this.hintsShown = 0;
     this.zones = [];
     this.movers = [];
     this.gates = [];
@@ -358,17 +359,10 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     }
     this.player = new Player(this, spawn.x, spawn.y, this, this.run.power);
     this.player.god = this.review;
-    // Assist options (never in the route review, which must replay exactly)
-    const assist = Save.get().options.assist;
-    if (!this.review) {
-      this.player.shield = assist.shield;
-      const speed = assist.speed;
-      // a slower world: fixed steps come less often (Arcade timeScale > 1 slows it), and scene
-      // timers and tweens run at the same pace
-      this.physics.world.timeScale = 1 / speed;
-      this.time.timeScale = speed;
-      this.tweens.timeScale = speed;
-    }
+    this.assistShield = 0;
+    this.applyAssist();
+    // Assist can change from Pause > Options; it takes effect as soon as the game resumes
+    this.events.on(Phaser.Scenes.Events.RESUME, this.applyAssist, this);
     this.lastSafe = { x: spawn.x, y: spawn.y };
     this.spawnObjects();
     this.time.addEvent({ delay: 420, loop: true, callback: () => { for (const l of this.lattes.getChildren() as Latte[]) l.spin(); } });
@@ -431,7 +425,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     window.addEventListener('keydown', this.onDebugKey);
 
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD');
-    this.scene.bringToTop('HUD');
+    // just above the level, and below Pause and the Options screens opened from it
+    this.scene.moveAbove('Game', 'HUD');
     this.time.delayedCall(0, () => this.pushHud());
     AudioManager.music(this.player.flannelMs > 0 ? 'flannel' : this.level.music);
 
@@ -445,6 +440,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     };
     this.events.on('enemy-poof', onPoof);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.RESUME, this.applyAssist, this);
       world.off(Phaser.Physics.Arcade.Events.WORLD_STEP, this.stepHandler);
       this.events.off('enemy-poof', onPoof);
       window.removeEventListener('keydown', this.onDebugKey);
@@ -1847,6 +1843,28 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     });
   }
 
+  /** Extra hearts already handed out by assist this life (so a change from Pause adds only the difference). */
+  private assistShield = 0;
+
+  /**
+   * Assist options. The route review must replay exactly, so it always runs at normal speed with
+   * no extra hearts; the scene clock keeps its timeScale across restarts, so set it every time.
+   */
+  private applyAssist(): void {
+    const assist = Save.get().options.assist;
+    const speed = this.review ? 1 : assist.speed;
+    // a slower world: fixed steps come less often (Arcade timeScale > 1 slows it), and scene
+    // timers and tweens run at the same pace
+    this.physics.world.timeScale = 1 / speed;
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
+    if (this.review) return;
+    const shield = assist.shield;
+    if (shield > this.assistShield) this.player.shield += shield - this.assistShield;
+    else this.player.shield = Math.min(this.player.shield, shield);
+    this.assistShield = shield;
+  }
+
   private pauseGame(): void {
     if (this.speedrun) Save.commit();
     AudioManager.sfx('pause');
@@ -2078,12 +2096,13 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const tx = this.player.x / CONFIG.TILE;
     const due = HINT_AT[this.hintsShown];
     if (due === undefined || this.timeMs <= 700 || tx < due) return;
-    const k = resolveKeymap(o.keymap);
-    const touch = wantsTouchControls();
-    const key = (a: InputKey, touchName: string): string => (touch ? touchName : keyFor(k, a));
+    // name what the player is holding: their remapped keys, their pad's buttons, or the touch controls
+    const device = helpDevice();
+    const key = (a: InputKey, touchName: string): string => (device === 'touch' ? touchName : controlName(a, device));
+    const jump = device === 'pad' && key('jump', '') === 'up' ? 'up on the d-pad' : key('jump', 'Jump');
     const text = [
-      `Move with ${key('left', 'the d-pad')}${touch ? '' : ` and ${key('right', '')}`}`,
-      `Press ${key('jump', 'Jump')} to jump. Hold it to jump higher.`,
+      `Move with ${key('left', 'the d-pad')}${device === 'keyboard' ? ` and ${key('right', '')}` : ''}`,
+      `Press ${jump} to jump. Hold it to jump higher.`,
       'Jump up into ? blocks to see what is inside',
       'Land on a seagull to stomp it',
       `Hold ${key('down', 'down')} to crouch under the porch`,

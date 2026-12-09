@@ -3,9 +3,11 @@ import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { Haptics } from '../core/haptics';
 import { getInput } from '../core/input';
+import type { InputKey } from '../core/input/InputState';
 import { levelById } from '../levels/LevelDef';
 import { Autopilot } from '../review/Autopilot';
 import { routeFor } from '../review/routes';
+import { controlName } from '../ui/controlLabels';
 import { COLORS, uiText } from '../ui/text';
 import { wantsTouchControls } from '../ui/TouchControls';
 import { REVIEW_EVENTS, type GameScene, type ReviewBeat } from './GameScene';
@@ -355,9 +357,10 @@ export class ReviewScene extends Phaser.Scene {
     const speed = btn(W / 2 + 260, '1×', () => this.changeSpeed(this.speedIndex >= SPEEDS.length - 1 ? -(SPEEDS.length - 1) : 1), 80);
     btn(W - 70, '✕ exit', () => this.exit(), 100);
     const time = uiText(this, 32, y, '', { fontSize: 18, color: COLORS.mist, display: false }).setOrigin(0, 0.5);
+    const k = (key: InputKey): string => controlName(key, 'keyboard');
     const hint = wantsTouchControls()
       ? 'd-pad ◀ ▶ beats  ·  ↑ ↓ speed  ·  ❚❚ play/pause  ·  A / B  ∓3 s'
-      : '← → beats  ·  ↑ ↓ speed  ·  Space play/pause  ·  A / S  ∓3 s  ·  Esc exit';
+      : `${k('left')} ${k('right')} beats  ·  ${k('jump')} ${k('down')} speed  ·  ${k('start')} play/pause  ·  ${k('a')} / ${k('b')}  ∓3 s  ·  Esc exit`;
     uiText(this, W - 30, 80, hint, { fontSize: 15, color: COLORS.mist, display: false }).setOrigin(1, 0.5);
     this.ui = { title, caption, next, status, time, play, speed, bar, fill, head, ticks, veil };
   }
