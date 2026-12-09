@@ -30,7 +30,7 @@ import { Flock, type FlockHost } from '../entities/Flock';
 import { Seagull } from '../entities/enemies/Seagull';
 import { Player, type PlayerHost } from '../entities/Player';
 import { levelById, mapLevels, nextLevelId, type LevelDef } from '../levels/LevelDef';
-import { loadLevel, type LoadedLevel } from '../levels/LevelLoader';
+import { levelMissing, loadLevel, NEEDS_CONNECTION, type LoadedLevel } from '../levels/LevelLoader';
 import { Parallax } from '../levels/Parallax';
 import { queueWorld } from '../levels/worlds';
 import { COLORS, uiText } from '../ui/text';
@@ -239,6 +239,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private lastSafe = { x: 0, y: 0 };
   private timeMs = 0;
   private ending = false;
+  /** the level couldn't load (offline): on the way back to the map, nothing to update */
+  private blocked = false;
   private debugText?: Phaser.GameObjects.Text;
   private debugOn = false;
   private hudTick = 0;
@@ -265,6 +267,15 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   create(data: GameSceneData): void {
     const def = levelById(data.levelId);
     if (!def || !def.file) throw new Error(`unknown or unbuilt level "${data.levelId}"`);
+    // Offline, a stop never played online can lack its map or tiles: back to the map with a note
+    // instead of a level with no ground, or a blank screen.
+    const missing = data.review === true ? [] : levelMissing(this, def);
+    this.blocked = missing.length > 0;
+    if (this.blocked) {
+      console.warn(`[level] ${def.id} can't start without ${missing.join(', ')}`);
+      this.scene.start('WorldMap', { focus: def.id, toast: NEEDS_CONNECTION });
+      return;
+    }
     this.def = def;
     this.review = data.review === true;
     this.speedrun = !this.review && Save.get().options.speedrun;
@@ -710,6 +721,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   override update(): void {
+    if (this.blocked) return;
     const cam = this.cameras.main;
     this.parallax.update(cam);
     // look-ahead in the facing direction that opens up with speed (more screen ahead at a sprint);

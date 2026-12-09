@@ -120,7 +120,7 @@ test('a gamepad starts a game and runs Jimothy', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('once visited, the game starts and plays World 1 offline', async ({ page, context }) => {
+test('once visited, the game starts and plays all of World 1 offline', async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.goto('/');
   await waitScene(page, 'Title');
@@ -157,6 +157,22 @@ test('once visited, the game starts and plays World 1 offline', async ({ page, c
   await waitScene(page, 'Game');
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__jimothy!.levelId())).toBe('1-1');
+  // the rest of World 1 came with that first visit too: the Locks' and the beach's tiles, not just their maps
+  for (const id of ['1-2', '1-3']) {
+    await page.evaluate((levelId) => window.__jimothy!.start('Game', { levelId }), id);
+    await page.waitForFunction((l) => window.__jimothy?.levelId() === l, id, { timeout: 15_000 });
+    const tiles = await page.evaluate(() => ['tiles:locks', 'tiles:beach'].filter((k) => !window.__jimothy!.game.textures.exists(k)));
+    expect(tiles, `World 1 tiles missing offline in ${id}`).toEqual([]);
+  }
+  // a stop never played online goes back to the map with a note, not a blank screen
+  await page.evaluate(() => window.__jimothy!.start('Game', { levelId: '2-1' }));
+  await waitScene(page, 'WorldMap', 15_000);
+  expect(await scenes(page)).not.toContain('Game');
+  // a page in the game's folder that isn't the game says it's offline instead of coming up blank
+  const other = await context.newPage();
+  await other.goto('/launch/?utm=x');
+  await expect(other.locator('body')).toContainText("You're offline");
+  await other.close();
   // music falls back to its synthesized version offline, so only real errors count here
   expect(errors.filter((e) => !/Failed to load resource|ERR_INTERNET_DISCONNECTED|net::/.test(e))).toEqual([]);
 });

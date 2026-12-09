@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { getProp, objectType, type TiledObjectLike } from '../core/tiled';
 import type { LevelDef } from './LevelDef';
+import { WORLDS } from './worlds';
 
 export interface LoadedLevel {
   map: Phaser.Tilemaps.Tilemap;
@@ -20,6 +21,22 @@ export interface LoadedLevel {
 }
 
 const TILESET_IMAGE_KEY: Record<string, string> = { ballard: 'tiles:ballard' };
+
+/**
+ * What a level still needs before it can be built: its map, the tilesets it's painted with and its
+ * world's sprite atlases. Empty when it's ready. Offline, a stop never played online can lack them.
+ */
+export function levelMissing(scene: Phaser.Scene, def: LevelDef): string[] {
+  const key = `map:${def.id}`;
+  if (!scene.cache.tilemap.exists(key)) return [key];
+  const data = (scene.cache.tilemap.get(key) as { data?: { tilesets?: { name: string }[] } } | undefined)?.data;
+  const need = (data?.tilesets ?? []).map((ts) => TILESET_IMAGE_KEY[ts.name] ?? `tiles:${ts.name}`);
+  need.push(...(WORLDS[def.world]?.atlases ?? []));
+  return need.filter((k) => !scene.textures.exists(k));
+}
+
+/** What the map says about a stop that can't load (offline, before it was ever played online). */
+export const NEEDS_CONNECTION = 'This stop needs a connection the first time you play it.';
 
 /**
  * Turns a Tiled .tmj into collision layers + a list of objects to spawn. Layer names are

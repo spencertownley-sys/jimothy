@@ -8,6 +8,7 @@ import { FIRST_LEVEL } from '../core/save/SaveV1';
 import { TOTAL_GEODUCKS } from '../data/gallery';
 import { STORIES } from '../data/stories';
 import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
+import { levelMissing, NEEDS_CONNECTION } from '../levels/LevelLoader';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
 import { COLORS, uiText } from '../ui/text';
 import { loadingBar } from '../ui/loadingBar';
@@ -106,6 +107,8 @@ export class WorldMapScene extends Phaser.Scene {
       const cleared = save.cleared.includes(lvl.id);
       const color = cleared ? 0x5e8c5a : unlocked ? 0xf2b35b : 0x8e8a86;
       const node = this.add.circle(lvl.map!.x, lvl.map!.y, 26, color).setStrokeStyle(5, 0x1c2426);
+      // offline, a stop whose map or art never loaded is faded until there's a connection
+      if (lvl.file && unlocked && !this.ready(lvl)) node.setAlpha(0.45);
       node.setInteractive({ useHandCursor: unlocked });
       node.on('pointerdown', () => {
         const i = this.levels.indexOf(lvl);
@@ -155,9 +158,14 @@ export class WorldMapScene extends Phaser.Scene {
     const fmt = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
     // Local: cleared at or under par (the same verdict as the level-clear card); Tourist: cleared slower
     const badge = best === undefined ? '' : best <= lvl.par * 1000 ? '  ·  Local' : '  ·  Tourist';
-    this.card.info.setText(lvl.file ? (best !== undefined ? `Best ${fmt(best)}  ·  par ${fmt(lvl.par * 1000)}${badge}` : `par ${fmt(lvl.par * 1000)}`) : 'Coming soon — more of Seattle is on the way.');
+    this.card.info.setText(lvl.file && !this.ready(lvl) ? NEEDS_CONNECTION : lvl.file ? (best !== undefined ? `Best ${fmt(best)}  ·  par ${fmt(lvl.par * 1000)}${badge}` : `par ${fmt(lvl.par * 1000)}`) : 'Coming soon — more of Seattle is on the way.');
     const found = save.geoducks[lvl.id] ?? [false, false, false];
     this.card.ducks.forEach((d, i) => d.setAlpha(found[i] ? 1 : 0.25));
+  }
+
+  /** The stop's map and art loaded, so it can be played (offline, it may not have). */
+  private ready(lvl: LevelDef): boolean {
+    return levelMissing(this, lvl).length === 0;
   }
 
   /** A rubber stamp in the corner: every stop in this world cleared with all its geoducks. */
@@ -228,6 +236,11 @@ export class WorldMapScene extends Phaser.Scene {
     const lvl = this.levels[this.index];
     if (!lvl.file) {
       this.toast('Coming soon — Jimothy is still packing.');
+      AudioManager.sfx('menu_back');
+      return;
+    }
+    if (!this.ready(lvl)) {
+      this.toast(NEEDS_CONNECTION);
       AudioManager.sfx('menu_back');
       return;
     }

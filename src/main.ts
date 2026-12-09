@@ -142,7 +142,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         .then(async () => {
           const ready = await navigator.serviceWorker.ready;
           const app = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-          if (app || q.has('cacheall')) ready.active?.postMessage({ type: 'cache-all' });
+          if (!app && !q.has('cacheall')) return;
+          ready.active?.postMessage({ type: 'cache-all' });
+          // a new release took over while the game is open: its worker fills its own cache too
+          navigator.serviceWorker.addEventListener('controllerchange', () => navigator.serviceWorker.controller?.postMessage({ type: 'cache-all' }));
         })
         .catch(() => {
           /* offline play is a bonus; the game runs without it */
