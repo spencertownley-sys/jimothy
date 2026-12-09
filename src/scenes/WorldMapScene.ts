@@ -10,6 +10,7 @@ import { STORIES } from '../data/stories';
 import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
 import { COLORS, uiText } from '../ui/text';
+import { loadingBar } from '../ui/loadingBar';
 
 /** The secret stop past the ferry, and what it takes to open it. */
 const SECRET_LEVEL = 'S';
@@ -44,6 +45,7 @@ export class WorldMapScene extends Phaser.Scene {
 
   preload(): void {
     queueWorld(this, worldOf(this.focusOf(this.sys.settings.data as MapData | undefined)).id);
+    loadingBar(this);
   }
 
   create(data: MapData): void {

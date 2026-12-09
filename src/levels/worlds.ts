@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { img } from '../core/assets';
 import { STORIES } from '../data/stories';
 import { LEVELS, levelById } from './LevelDef';
 
@@ -128,12 +129,12 @@ export function queueWorld(scene: Phaser.Scene, world: number): boolean {
   let queued = false;
   for (const [key, path] of Object.entries(WORLDS[world]?.images ?? {})) {
     if (scene.textures.exists(key)) continue;
-    scene.load.image(key, `assets/${path}`);
+    scene.load.image(key, img(`assets/${path}`));
     queued = true;
   }
   for (const a of WORLDS[world]?.atlases ?? []) {
     if (scene.textures.exists(a)) continue;
-    scene.load.atlas(a, `assets/atlases/${a}.png`, `assets/atlases/${a}.json`);
+    scene.load.atlas(a, img(`assets/atlases/${a}.png`), `assets/atlases/${a}.json`);
     queued = true;
   }
   for (const lvl of LEVELS) {

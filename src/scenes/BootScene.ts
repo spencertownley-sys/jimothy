@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config';
+import { img } from '../core/assets';
 import { ensurePlaceholders } from '../core/placeholders';
-import { STORY_IMAGES } from '../data/stories';
 import { LEVELS } from '../levels/LevelDef';
 import { COLORS, uiText } from '../ui/text';
 
 const ATLASES = ['jimothy', 'enemies', 'items', 'blocks', 'ui', 'props'];
 
-/** Loads the boot pack: atlases, 1-1's tileset and backgrounds, the opening's panels, World 1 maps. Everything else lazy-loads (levels/worlds.ts). */
+/** Loads the boot pack: atlases, 1-1's tileset and backgrounds, World 1 maps. Everything else lazy-loads (levels/worlds.ts, IntroScene). */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super({ key: 'Boot' });
@@ -25,15 +25,15 @@ export class BootScene extends Phaser.Scene {
     });
 
     this.load.setPath('assets');
-    for (const a of ATLASES) this.load.atlas(a, `atlases/${a}.png`, `atlases/${a}.json`);
+    for (const a of ATLASES) this.load.atlas(a, img(`atlases/${a}.png`), `atlases/${a}.json`);
     this.load.image('tiles:ballard', 'tilesets/ballard.png');
     this.load.image('bg:ballard_far', 'backgrounds/bg_ballard_far.jpg');
-    this.load.image('bg:ballard_mid', 'backgrounds/bg_ballard_mid.png');
-    this.load.image('bg:ballard_near', 'backgrounds/bg_ballard_near.png');
+    this.load.image('bg:ballard_mid', img('backgrounds/bg_ballard_mid.png'));
+    this.load.image('bg:ballard_near', img('backgrounds/bg_ballard_near.png'));
     this.load.image('bg:title', 'backgrounds/title_keyart.jpg');
     this.load.image('bg:worldmap', 'backgrounds/worldmap.jpg');
     this.load.image('bg:map_ballard', 'backgrounds/map_ballard.jpg');
-    for (const s of STORY_IMAGES) this.load.image(`story:${s}`, `story/${s}.jpg`);
+    // cutscene panels load when their cutscene starts (IntroScene), not here
     // World 1 only; later worlds load when you get there (see levels/worlds.ts)
     for (const lvl of LEVELS) if (lvl.file && lvl.world === 1) this.load.tilemapTiledJSON(`map:${lvl.id}`, `maps/${lvl.file}`);
   }

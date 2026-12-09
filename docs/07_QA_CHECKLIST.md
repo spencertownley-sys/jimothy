@@ -57,6 +57,13 @@
 - [ ] 404 falls back to index
 - [ ] Works on Chrome, Firefox, Safari, Edge (latest 2)
 - [ ] Share a screenshot from every world — would a Seattleite post it?
+- [ ] Installable: Add to Home Screen opens full-screen and sideways with the raccoon icon
+- [ ] Offline: after one visit, airplane mode still starts the game and plays World 1; installed as an app, every world plays offline (music falls back to its synthesized version until heard online once)
+
+Automated in CI (`play` job): `tests/e2e/devices.spec.ts` covers emulated iPhone and Pixel touch play, a
+gamepad starting and running a game, and offline play; `scripts/dev/review.mjs` beats every level with
+every geoduck. Emulation is not hardware: the phone, gamepad and iOS Safari audio checks above still
+need a real device.
 
 ## 9. v2 mobile launch (later)
 - [ ] Capacitor landscape lock; haptics; background pause; safe areas

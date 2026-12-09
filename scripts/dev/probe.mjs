@@ -1,10 +1,9 @@
 // Dev probe: drives the built game in headless Chromium and prints player/enemy state.
 // usage: node scripts/dev/probe.mjs out.png   (run `npm run build` first)
 import { chromium } from '@playwright/test';
-import { spawn } from 'node:child_process';
-const server = spawn('npx', ['vite', 'preview', '--port', '4173', '--host', '127.0.0.1'], { cwd: process.cwd(), stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium', headless: true });
+import { chromiumPath, serve } from './serve.mjs';
+const server = await serve(4173);
+const browser = await chromium.launch({ executablePath: chromiumPath, headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => { if (!m.text().includes('GL Driver')) console.log('[console:' + m.type() + ']', m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

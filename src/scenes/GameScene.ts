@@ -34,7 +34,10 @@ import { loadLevel, type LoadedLevel } from '../levels/LevelLoader';
 import { Parallax } from '../levels/Parallax';
 import { queueWorld } from '../levels/worlds';
 import { COLORS, uiText } from '../ui/text';
+import { loadingBar } from '../ui/loadingBar';
 
+/** 1-1 first-play hints: the tile column each one shows at (text in tickHints). */
+const HINT_AT = [0, 12, 29, 36, 66, 88, 108, 190];
 export interface GameSceneData {
   levelId: string;
   spawn?: string;
@@ -256,6 +259,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const data = this.sys.settings.data as GameSceneData | undefined;
     const def = data ? levelById(data.levelId) : undefined;
     if (def) queueWorld(this, def.world);
+    loadingBar(this);
   }
 
   create(data: GameSceneData): void {
@@ -2058,23 +2062,27 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     if (this.review || this.def.id !== '1-1') return;
     const o = Save.get().options;
     if (o.hintsDone) return;
+    // cheap check every step; the hint text is only built when one is due
+    const tx = this.player.x / CONFIG.TILE;
+    const due = HINT_AT[this.hintsShown];
+    if (due === undefined || this.timeMs <= 700 || tx < due) return;
     const k = resolveKeymap(o.keymap);
     const touch = wantsTouchControls();
     const key = (a: InputKey, touchName: string): string => (touch ? touchName : keyFor(k, a));
-    const hints: [number, string][] = [
-      [0, `Move with ${key('left', 'the d-pad')}${touch ? '' : ` and ${key('right', '')}`}`],
-      [12, `Press ${key('jump', 'Jump')} to jump. Hold it to jump higher.`],
-      [29, 'Jump up into ? blocks to see what is inside'],
-      [36, 'Land on a seagull to stomp it'],
-      [66, `Hold ${key('down', 'down')} to crouch under the porch`],
-      [88, `Hold ${key('b', 'B')} to sprint`],
-      [108, 'Touch a checkpoint to save your place'],
-      [190, `Some storm drains lead somewhere. Press ${key('down', 'down')} on one.`],
+    const text = [
+      `Move with ${key('left', 'the d-pad')}${touch ? '' : ` and ${key('right', '')}`}`,
+      `Press ${key('jump', 'Jump')} to jump. Hold it to jump higher.`,
+      'Jump up into ? blocks to see what is inside',
+      'Land on a seagull to stomp it',
+      `Hold ${key('down', 'down')} to crouch under the porch`,
+      `Hold ${key('b', 'B')} to sprint`,
+      'Touch a checkpoint to save your place',
+      `Some storm drains lead somewhere. Press ${key('down', 'down')} on one.`,
     ];
-    const tx = this.player.x / CONFIG.TILE;
+    const hints = HINT_AT.map((at, i): [number, string] => [at, text[i]]);
     // starting from a checkpoint: skip straight to the hint for where he is
     while (this.hintsShown + 1 < hints.length && hints[this.hintsShown + 1][0] <= tx) this.hintsShown++;
-    if (this.hintsShown < hints.length && this.timeMs > 700 && tx >= hints[this.hintsShown][0]) {
+    if (this.hintsShown < hints.length && tx >= hints[this.hintsShown][0]) {
       bus.emit(EV.HUD_HINT, hints[this.hintsShown][1]);
       this.hintsShown++;
       if (this.hintsShown === hints.length) {

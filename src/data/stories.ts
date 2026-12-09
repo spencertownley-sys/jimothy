@@ -17,9 +17,6 @@ export interface Story {
   beats: StoryBeat[];
 }
 
-/** The opening's panels (public/assets/story/), loaded at boot as `story:<name>`; every other cutscene loads its own. */
-export const STORY_IMAGES = ['den', 'porch', 'truck', 'stump'];
-
 export const STORIES: Record<string, Story> = {
   // The opening: Jimothy loses his gaze (a group of raccoons is a "gaze") while stuck under a
   // porch, and the LUXE MICRO-LOFTS crew trucks them off. The last beat reuses the Ballard map.

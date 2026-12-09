@@ -129,3 +129,24 @@ window.__jimothy = {
     return run?.geoducksFound ?? [];
   },
 };
+
+// Offline play: the service worker (public/sw.js, filled in at build time) keeps the game playable
+// without a connection. Only in the built game, never in a route review or with ?nosw. Installed as
+// an app, it also fetches the rest of the art in the background so every world works offline.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const q = new URLSearchParams(window.location.search);
+  if (!q.has('review') && !q.has('nosw')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker
+        .register('sw.js')
+        .then(async () => {
+          const ready = await navigator.serviceWorker.ready;
+          const app = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+          if (app || q.has('cacheall')) ready.active?.postMessage({ type: 'cache-all' });
+        })
+        .catch(() => {
+          /* offline play is a bonus; the game runs without it */
+        });
+    });
+  }
+}
