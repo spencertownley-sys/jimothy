@@ -166,3 +166,4 @@ Files here are 2048 px JPEG copies of the originals.
 | 207_slug_crawl.jpg | banana slug crawl frames (the cone row on this sheet is unused) | 6e9ffbfd-4afd-4763-a476-5a31eece6728 |
 | 208_crow_flap.jpg | crow wing-flap frames for flying and diving crows | e5267651-2e9e-4ed4-8240-6cea78d01788 |
 | 209_postcard_all.jpg | reward postcard for finding every geoduck: Jimothy on a heap of geoducks | 3d52b0dd-0ed8-4086-a44a-8806b696f044 |
+| 210_title_loop.mp4 | title screen: 5 s looping clip of the title key art (rain, puddles, Jimothy looking around); its first frame is the title still | ac4b4816-eb10-4db6-b430-8c9228fe1b26 |

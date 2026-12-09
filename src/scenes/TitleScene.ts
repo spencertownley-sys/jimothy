@@ -5,6 +5,8 @@ import { getInput } from '../core/input';
 import { newRun, RUN_KEY } from '../core/run';
 import { Save } from '../core/save/Save';
 import { FIRST_LEVEL } from '../core/save/SaveV1';
+import { TOTAL_GEODUCKS } from '../data/gallery';
+import { levelById, mapLevels } from '../levels/LevelDef';
 import { Menu } from '../ui/Menu';
 import { COLORS, uiText } from '../ui/text';
 import { wantsTouchControls } from '../ui/TouchControls';
@@ -27,6 +29,7 @@ export class TitleScene extends Phaser.Scene {
     this.menu = undefined;
     if (this.textures.exists('bg:title')) this.add.image(W / 2, H / 2, 'bg:title');
     else this.cameras.main.setBackgroundColor(COLORS.cedar);
+    this.playLoop();
     this.add.rectangle(W / 2, H / 2, W, H, 0x1f3a33, 0.25);
     this.add.rectangle(W / 2, H - 70, W, 140, 0x1c2426, 0.35);
 
@@ -67,11 +70,56 @@ export class TitleScene extends Phaser.Scene {
     this.menu.update(this.input_);
   }
 
+  /**
+   * The key art comes alive: a short painted loop (rain, puddles, Jimothy blinking) streams in after
+   * the still is up and fades over it. Skipped with Reduce motion; the still stays if it can't load.
+   */
+  private playLoop(): void {
+    if (Save.get().options.reduceMotion) return;
+    const start = (): void => {
+      // a video "loads" at once (it streams when played), so this can run while the scene is still
+      // being created: only bail out if the player has already left the title
+      if (this.sys.settings.status >= Phaser.Scenes.SHUTDOWN || !this.cache.video.exists('title:loop')) return;
+      const v = this.add.video(CONFIG.WIDTH / 2, CONFIG.HEIGHT / 2, 'title:loop').setDepth(0).setAlpha(0);
+      v.setMute(true);
+      this.children.moveTo(v, 1); // just above the still, under everything else
+      // fade in once the first frame is decoded, so a slow connection keeps showing the still
+      // (the clip is 1280×720, the game's own size, so it is drawn 1:1)
+      v.once(Phaser.GameObjects.Events.VIDEO_TEXTURE, () => this.tweens.add({ targets: v, alpha: 1, duration: 900 }));
+      v.play(true);
+    };
+    if (this.cache.video.exists('title:loop')) {
+      start();
+      return;
+    }
+    // VP9 WebM first (small, open codec); H.264 MP4 for browsers without it
+    this.load.video('title:loop', ['assets/backgrounds/title_loop.webm', 'assets/backgrounds/title_loop.mp4'], true);
+    this.load.once(Phaser.Loader.Events.COMPLETE, start);
+    this.load.start();
+  }
+
+  /** Where Continue picks up: the newest stop, and how much of Seattle is done. */
+  private progressCard(): void {
+    if (!Save.hasProgress()) return;
+    const save = Save.get();
+    const W = CONFIG.WIDTH;
+    const at = levelById(save.unlocked[save.unlocked.length - 1]);
+    const stops = mapLevels().filter((l) => l.file);
+    const done = stops.filter((l) => save.cleared.includes(l.id)).length;
+    const x = W - 60;
+    this.add.rectangle(x - 190, 608, 400, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
+    uiText(this, x - 370, 572, 'CONTINUE FROM', { fontSize: 15, color: COLORS.mist, display: false }).setOrigin(0, 0.5).setDepth(5);
+    uiText(this, x - 370, 604, at ? `${at.id}  ${at.name}` : '', { fontSize: 24, color: COLORS.amber }).setOrigin(0, 0.5).setDepth(5);
+    uiText(this, x - 370, 640, `${done} of ${stops.length} stops  ·  ${Save.totalGeoducks()} of ${TOTAL_GEODUCKS} geoducks`, { fontSize: 17, display: false })
+      .setOrigin(0, 0.5).setDepth(5);
+  }
+
   private showMenu(): void {
     this.press.destroy();
-    const W = CONFIG.WIDTH;
-    this.add.rectangle(W / 2, 492, 460, 360, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
-    this.menu = new Menu(this, W / 2 - 170, 340, [
+    // the menu sits to the left so the raccoon in the key art stays in view
+    this.add.rectangle(60 + 200, 463, 400, 340, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
+    this.progressCard();
+    this.menu = new Menu(this, 96, 330, [
       { label: 'New Game', onSelect: () => this.newGame() },
       { label: 'Continue', disabled: !Save.hasProgress(), onSelect: () => this.scene.start('WorldMap') },
       { label: 'Options', onSelect: () => this.scene.start('Options', { back: 'Title' }) },
@@ -81,7 +129,7 @@ export class TitleScene extends Phaser.Scene {
       { label: 'Credits', onSelect: () => this.scene.start('Credits') },
       // the launch page lives next to the game (…/jimothy/launch/); same tab, so no popup blocker
       { label: 'Launch Page', onSelect: () => window.location.assign(new URL('launch/', window.location.href).href) },
-    ], { gap: 38, fontSize: 28 });
+    ], { gap: 38, fontSize: 28, width: 320 });
   }
 
   private newGame(): void {
