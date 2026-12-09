@@ -22,6 +22,12 @@ export class InputManager {
     this.state = new InputState([this.keyboard, this.gamepad, this.touch]);
   }
 
+  /** Which kind of control was pressed most recently (for help text that names buttons). */
+  lastDevice(): 'keyboard' | 'pad' | 'touch' | undefined {
+    const s = this.state.lastSource;
+    return s === this.keyboard ? 'keyboard' : s === this.gamepad ? 'pad' : s === this.touch ? 'touch' : undefined;
+  }
+
   refreshFromSave(): void {
     const options = Save.get().options;
     this.keyboard.setKeymap(resolveKeymap(options.keymap));
