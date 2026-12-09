@@ -3,7 +3,9 @@ import { CONFIG } from './config';
 import { AudioManager } from './core/audio/AudioManager';
 import { BootScene } from './scenes/BootScene';
 import { AssistScene, ControlsScene } from './scenes/ControlsScene';
-import { CreditsScene, GalleryScene } from './scenes/CreditsScene';
+import { CreditsScene } from './scenes/CreditsScene';
+import { GalleryScene } from './scenes/GalleryScene';
+import { StatsScene } from './scenes/StatsScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
 import { HUDScene } from './scenes/HUDScene';
@@ -52,7 +54,7 @@ const game = new Phaser.Game({
   input: { keyboard: true, gamepad: false, touch: true, activePointers: 4 },
   scene: [
     BootScene, TitleScene, IntroScene, WorldMapScene, GameScene, HUDScene, PauseScene,
-    OptionsScene, ControlsScene, AssistScene, CreditsScene, GalleryScene, LevelClearScene, GameOverScene, ReviewMenuScene, ReviewScene,
+    OptionsScene, ControlsScene, AssistScene, CreditsScene, GalleryScene, StatsScene, LevelClearScene, GameOverScene, ReviewMenuScene, ReviewScene,
   ],
 });
 

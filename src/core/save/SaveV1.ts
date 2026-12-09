@@ -15,6 +15,14 @@ export interface SaveOptions {
   assist: Assist;
   /** the 1-1 first-play hints have been shown (or turned off) */
   hintsDone: boolean;
+  /** whole-game timer with per-world splits (Options → Speedrun timer) */
+  speedrun: boolean;
+}
+
+/** Speedrun timer: game time across every level (deaths included), and the time at each world's end. */
+export interface SpeedrunState {
+  totalMs: number;
+  splits: Record<string, number>;
 }
 
 export interface TouchUi {
@@ -43,6 +51,9 @@ export interface SaveV1 {
   lattesTotal: number;
   bestTimes: Record<string, number>;
   options: SaveOptions;
+  speedrun: SpeedrunState;
+  /** one-off moments already shown, e.g. 'postcard-all' for finding every geoduck */
+  seen: string[];
 }
 
 export const FIRST_LEVEL = '1-1';
@@ -69,7 +80,10 @@ export function freshSave(): SaveV1 {
       touchUi: { ...DEFAULT_TOUCH_UI },
       assist: { ...DEFAULT_ASSIST },
       hintsDone: false,
+      speedrun: false,
     },
+    speedrun: { totalMs: 0, splits: {} },
+    seen: [],
   };
 }
 
@@ -118,8 +132,21 @@ export function migrate(raw: unknown): SaveV1 {
       touchUi: cleanTouchUi(opts.touchUi),
       assist: cleanAssist(opts.assist),
       hintsDone: opts.hintsDone === true,
+      speedrun: opts.speedrun === true,
     },
+    speedrun: cleanSpeedrun(r.speedrun),
+    seen: strArr(r.seen),
   };
+}
+
+function cleanSpeedrun(v: unknown): SpeedrunState {
+  const r = (v && typeof v === 'object' ? v : {}) as Partial<SpeedrunState>;
+  const totalMs = typeof r.totalMs === 'number' && Number.isFinite(r.totalMs) && r.totalMs >= 0 ? r.totalMs : 0;
+  const splits: Record<string, number> = {};
+  if (r.splits && typeof r.splits === 'object') {
+    for (const [k, n] of Object.entries(r.splits)) if (typeof n === 'number' && Number.isFinite(n)) splits[k] = n;
+  }
+  return { totalMs, splits };
 }
 
 const clamp01 = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);

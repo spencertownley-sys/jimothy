@@ -34,17 +34,24 @@ export class OptionsScene extends Phaser.Scene {
       AudioManager.applyVolumes();
       getInput().refreshFromSave();
     };
-    this.menu = new Menu(this, W / 2 - 340, 172, [
+    const toggleRun = (): void => {
+      o.speedrun = !o.speedrun;
+      if (o.speedrun) Save.resetSpeedrun();
+      commit();
+    };
+    this.menu = new Menu(this, W / 2 - 340, 164, [
       { label: 'Music', value: () => pct(o.musicVol), onLeft: () => { o.musicVol = step(o.musicVol, -0.1); commit(); }, onRight: () => { o.musicVol = step(o.musicVol, 0.1); commit(); } },
       { label: 'Sound', value: () => pct(o.sfxVol), onLeft: () => { o.sfxVol = step(o.sfxVol, -0.1); commit(); }, onRight: () => { o.sfxVol = step(o.sfxVol, 0.1); commit(); } },
       { label: 'Timer', value: () => onOff(o.showTimer), onLeft: () => { o.showTimer = !o.showTimer; commit(); }, onRight: () => { o.showTimer = !o.showTimer; commit(); } },
+      // turning it on starts the run clock from zero; New Game zeroes it too
+      { label: 'Speedrun timer', value: () => onOff(o.speedrun), onLeft: () => toggleRun(), onRight: () => toggleRun(), onSelect: () => toggleRun() },
       { label: 'Drizzle', value: () => onOff(o.drizzle), onLeft: () => { o.drizzle = !o.drizzle; commit(); }, onRight: () => { o.drizzle = !o.drizzle; commit(); } },
       { label: 'Reduce motion', value: () => onOff(o.reduceMotion), onLeft: () => { o.reduceMotion = !o.reduceMotion; commit(); }, onRight: () => { o.reduceMotion = !o.reduceMotion; commit(); } },
       { label: 'Vibration', value: () => onOff(o.haptics), onLeft: () => { o.haptics = !o.haptics; commit(); if (o.haptics) Haptics.pulse('bump'); }, onRight: () => { o.haptics = !o.haptics; commit(); if (o.haptics) Haptics.pulse('bump'); } },
       { label: 'Controls', value: () => '›', onSelect: () => this.scene.start('Controls', this.data_) },
       { label: 'Assist', value: () => (o.assist.shield || o.assist.infiniteLives || o.assist.speed < 1 ? 'On ›' : '›'), onSelect: () => this.scene.start('Assist', this.data_) },
       { label: 'Back', onSelect: () => this.back() },
-    ], { gap: 42, fontSize: 26, width: 680 });
+    ], { gap: 40, fontSize: 26, width: 680 });
     this.menu.onCancel = () => this.back();
     this.input_.reset();
   }

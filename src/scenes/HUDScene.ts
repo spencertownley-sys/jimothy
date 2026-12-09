@@ -12,6 +12,7 @@ export class HUDScene extends Phaser.Scene {
   private livesText!: Phaser.GameObjects.Text;
   private ducks: Phaser.GameObjects.Image[] = [];
   private timer!: Phaser.GameObjects.Text;
+  private runTimer!: Phaser.GameObjects.Text;
   private toastText!: Phaser.GameObjects.Text;
   private powerIcon!: Phaser.GameObjects.Image;
   private onUpdate = (s: HudState): void => this.apply(s);
@@ -37,6 +38,7 @@ export class HUDScene extends Phaser.Scene {
     this.livesText = uiText(this, 300, 50, '', { fontSize: 20, color: COLORS.mist, display: false }).setOrigin(1, 0.5);
     this.powerIcon = this.add.image(290, 100, 'items', 'teriyaki').setScale(0.7).setAlpha(0);
     this.timer = uiText(this, CONFIG.WIDTH - 24, 36, '', { fontSize: 26, color: COLORS.paper }).setOrigin(1, 0.5);
+    this.runTimer = uiText(this, CONFIG.WIDTH - 24, 68, '', { fontSize: 20, color: COLORS.amber }).setOrigin(1, 0.5);
     this.toastText = uiText(this, CONFIG.WIDTH / 2, 60, '', { fontSize: 36, color: COLORS.amber }).setOrigin(0.5).setAlpha(0);
     bus.on(EV.HUD_UPDATE, this.onUpdate);
     bus.on(EV.HUD_TOAST, this.onToast);
@@ -98,6 +100,7 @@ export class HUDScene extends Phaser.Scene {
       const ms = s.timeMs;
       this.timer.setText(`${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}.${Math.floor((ms % 1000) / 100)}`);
     } else this.timer.setText('');
+    this.runTimer.setText(s.runMs !== undefined ? `RUN ${fmtRun(s.runMs)}` : '');
   }
 
   /** Top-centre boss card: the name and one goose feather (pip) per stomp left. */
@@ -130,4 +133,13 @@ export class HUDScene extends Phaser.Scene {
     this.tweens.add({ targets: this.powerIcon, scale: 0.8, duration: 200, ease: 'Back.out' });
     this.tweens.add({ targets: this.powerIcon, alpha: 0, delay: 400, duration: 300 });
   }
+}
+
+/** h:mm:ss.t for the whole-run clock (hours only once it gets there). */
+export function fmtRun(ms: number): string {
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const sec = Math.floor((ms % 60000) / 1000);
+  const t = Math.floor((ms % 1000) / 100);
+  return `${h > 0 ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(sec).padStart(2, '0')}.${t}`;
 }
