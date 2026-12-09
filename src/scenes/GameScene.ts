@@ -619,6 +619,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         this.arena.boss.hp = cp.bossHp;
         this.arena.resumed = true;
       }
+      // the camera rests here for the whole fight: keep the far sky's mirror line out of view
+      this.parallax.frameFarAt(Phaser.Math.Clamp(this.arena.rect.centerX - CONFIG.WIDTH / 2, 0, this.level.widthPx - CONFIG.WIDTH));
     }
     // the checkpoint he already touched stays lit
     if (this.run.checkpoint?.levelId === this.def.id) {

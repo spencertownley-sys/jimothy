@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config';
+import { mirrorShift } from './mirrorShift';
 
 interface ParallaxSet {
   sky: number;
@@ -31,6 +32,8 @@ interface Layer {
   images: Phaser.GameObjects.Image[];
   width: number;
   factor: number;
+  /** extra scroll in px (see frameFarAt) */
+  shift: number;
 }
 
 /**
@@ -55,7 +58,7 @@ export class Parallax {
         const img = scene.add.image(c * width, CONFIG.HEIGHT, key).setOrigin(0, 1).setScrollFactor(0).setDepth(-30 + i * 10);
         images.push(img);
       }
-      this.layers.push({ images, width, factor: CONFIG.PARALLAX_FACTORS[i] });
+      this.layers.push({ images, width, factor: CONFIG.PARALLAX_FACTORS[i], shift: 0 });
     });
     if (this.layers.length === 0) {
       this.overlay = scene.add.rectangle(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT, set.sky, 1).setOrigin(0).setScrollFactor(0).setDepth(-30);
@@ -64,9 +67,15 @@ export class Parallax {
 
   update(cam: Phaser.Cameras.Scene2D.Camera): void {
     for (const l of this.layers) {
-      const offset = Phaser.Math.Wrap(-cam.scrollX * l.factor, -l.width, 0);
+      const offset = Phaser.Math.Wrap(-cam.scrollX * l.factor + l.shift, -l.width, 0);
       l.images.forEach((img, c) => img.setX(Math.round(offset + c * l.width)));
     }
+  }
+
+  /** Keep the far sky's mirror lines off screen while the camera is at scrollX (a boss arena). */
+  frameFarAt(scrollX: number): void {
+    const far = this.layers.find((l) => l.factor === CONFIG.PARALLAX_FACTORS[0]);
+    if (far) far.shift = mirrorShift(scrollX, far.factor, far.width, CONFIG.WIDTH);
   }
 
   destroy(): void {
