@@ -58,12 +58,15 @@ test('speedrun timer switched on mid-level starts counting on resume', async ({ 
   await page.evaluate(() => window.__jimothy!.game.scene.getScene('Pause').scene.start('Options', { back: 'Pause', levelId: '1-1', resumeGame: true }));
   await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Options'));
   await page.waitForTimeout(200);
-  // one key a frame or two apart: the menu reads presses per frame
-  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) {
-    await page.keyboard.press(key);
-    await page.waitForTimeout(150);
+  // the menu reads presses per frame, so wait for each move to land (CI runs slower than wall-clock)
+  const menuIndex = (): Promise<number> => page.evaluate(() => (window.__jimothy!.game.scene.getScene('Options') as unknown as { menu: { index: number } }).menu.index);
+  for (let i = 1; i <= 3; i++) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction((n) => (window.__jimothy!.game.scene.getScene('Options') as unknown as { menu: { index: number } }).menu.index === n, i, { timeout: 5_000 });
   }
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('jimothy.save')!).options.speedrun)).toBe(true);
+  expect(await menuIndex()).toBe(3);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('jimothy.save')!).options.speedrun === true, null, { timeout: 5_000 });
   await page.evaluate(() => (window.__jimothy!.game.scene.getScene('Options') as unknown as { back: () => void }).back());
   await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Pause'));
   await page.waitForTimeout(200);
