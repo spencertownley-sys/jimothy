@@ -58,6 +58,12 @@ test('1-3 goose: a fight resumed after a loss is not clean, and once beaten it s
   expect(await inGame<number[]>(page, 'return gs.geoducks.getChildren().map((d) => d.index)')).not.toContain(2);
   expect(await inGame<boolean | undefined>(page, 'return gs.run.checkpoint.bossBeaten')).toBe(true);
 
+  // walking back to the checkpoint he skipped doesn't undo the win
+  await page.evaluate(() => window.__jimothy?.teleport(119.5 * 48, 10 * 48));
+  await page.waitForTimeout(500);
+  expect(await inGame<boolean>(page, 'return gs.checkpoints.getChildren().some((c) => c.activated)')).toBe(true);
+  expect(await inGame<boolean | undefined>(page, 'return gs.run.checkpoint.bossBeaten')).toBe(true);
+
   // a loss after the win: back past the fight, the arena open and the goose gone
   await respawn(page);
   const after = await inGame<{ done: boolean; engaged: boolean; boss: boolean; x: number; right: number }>(

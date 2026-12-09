@@ -1665,7 +1665,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private touchCheckpoint(c: Checkpoint): void {
     if (c.activated) return;
     c.activate();
-    this.run.checkpoint = { levelId: this.def.id, x: c.x, y: c.y };
+    // walking back to one he skipped can't undo a beaten boss (that checkpoint is further on anyway)
+    if (!this.run.checkpoint?.bossBeaten) this.run.checkpoint = { levelId: this.def.id, x: c.x, y: c.y };
     this.beat('checkpoint', 'Checkpoint');
     this.toast('☕');
   }
