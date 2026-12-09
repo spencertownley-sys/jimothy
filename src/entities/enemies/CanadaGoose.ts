@@ -18,6 +18,9 @@ const BODY = { w: 70, h: 72 };
  */
 export class CanadaGoose extends Enemy {
   override readonly isBoss = true;
+  override readonly bossName = 'CANADA GOOSE';
+  override readonly bossMusic = 'goose';
+  override readonly bossToast = 'HONK.';
   mode: GooseState = 'sleep';
   private stateMs = 0;
   private charges = 0;
@@ -35,7 +38,7 @@ export class CanadaGoose extends Enemy {
   }
 
   /** The arena walls have closed: let's go. */
-  wake(): void {
+  override wake(): void {
     if (this.mode !== 'sleep') return;
     this.enter('honk');
   }

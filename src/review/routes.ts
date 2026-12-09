@@ -71,6 +71,69 @@ function gooseRound(note: string): RouteCmd[] {
   return round.map((c) => ({ ...c, when: alive }));
 }
 
+/**
+ * Wait at `standCol` for the cyclist riding near `col` to come up behind Jimothy, then hop onto
+ * their shoulders and ride until he's past `offCol`.
+ */
+function rideCyclist(col: number, standCol: number, offCol: number, note: string): RouteCmd[] {
+  const coming = (gs: GameScene): boolean => {
+    const m = gs.reviewMover(col);
+    const x = standCol * T + T / 2;
+    return Boolean(m && m.visible && m.vx > 0 && m.x < x - 1.2 * T && m.x > x - 3.2 * T);
+  };
+  return [
+    { to: standCol, tol: 8, noJump: true, note },
+    { until: coming, max: 12000 },
+    { jump: 300, to: moverCol(col), done: (gs) => gs.player.lastGrounded },
+    { until: (gs) => gs.player.x > offCol * T || !gs.player.lastGrounded, note: 'Ride along' },
+  ];
+}
+
+/** Walk to `stand` on one scaffold board, then jump across and up to `land` on the next. */
+const hop = (stand: number, land: number, note?: string): RouteCmd[] => [
+  { to: stand, tol: 10, noJump: true, note },
+  { jump: 300, to: land, sprint: true },
+];
+
+/** 4-2: from the scaffold board centred on column `a` up to the next one, centred on `b`. */
+const climb = (a: number, b: number, note?: string): RouteCmd[] =>
+  b > a ? hop(a + 3.4, b - 2.5, note) : hop(a - 3.4, b + 2.5, note);
+
+/** The troll's x as a tile column (or Jimothy's, once he's a friend). */
+const trollCol = (gs: GameScene): number => (gs.reviewBoss()?.x ?? gs.player.x) / T - 0.5;
+const onFloor = (gs: GameScene): boolean => gs.player.body.bottom > 9.5 * T;
+const trollAlive = (gs: GameScene): boolean => gs.reviewBoss() !== undefined;
+const trollIs = (mode: string) => (gs: GameScene): boolean => { const b = gs.reviewBoss(); return !b || b.mode === mode; };
+
+/** Phase 1: up onto the right-hand pillar, wait for his slam, then drop on his head while he's dazed. */
+function trollRound(note: string): RouteCmd[] {
+  const round: RouteCmd[] = [
+    { note },
+    // up onto the pillar from whichever side he's on
+    { to: 36.7, tol: 10, noJump: true, when: (gs) => onFloor(gs) && gs.player.x > 35 * T },
+    { jump: 300, to: 35.2, when: (gs) => onFloor(gs) && gs.player.x > 35 * T },
+    { to: 32.4, tol: 10, noJump: true, when: onFloor },
+    { jump: 300, to: 34.6, when: onFloor },
+    { until: (gs) => trollIs('dazed')(gs) || onFloor(gs), max: 9000 },
+    { jump: 300, to: trollCol, sprint: true, done: (gs) => gs.player.lastGrounded, when: (gs) => !onFloor(gs) && trollIs('dazed')(gs), note: 'Dazed! Off the pillar onto his head' },
+  ];
+  return round.map((c) => ({ ...c, when: (gs: GameScene) => trollAlive(gs) && (c.when?.(gs) ?? true) }));
+}
+
+/**
+ * Phase 2: any stomp counts now. Wait until he isn't winding up a slam, then a running jump onto
+ * his head (off a car husk if one is handy; three Rain Drops daze him too).
+ */
+function trollStompRound(note: string): RouteCmd[] {
+  const safe = (gs: GameScene): boolean => { const b = gs.reviewBoss(); return !b || b.mode === 'idle' || b.mode === 'throw' || b.mode === 'dazed'; };
+  const round: RouteCmd[] = [
+    { until: safe, max: 6000, note },
+    { to: (gs) => trollCol(gs) - 4.5, tol: 24, sprint: true, noJump: true },
+    { jump: 300, to: trollCol, sprint: true, done: (gs) => gs.player.lastGrounded },
+  ];
+  return round.map((c) => ({ ...c, when: trollAlive }));
+}
+
 export const ROUTES: Record<string, RouteCmd[]> = {
   '1-1': [
     { note: 'Welcome to Ballard: run right' },
@@ -314,6 +377,89 @@ export const ROUTES: Record<string, RouteCmd[]> = {
     { jump: 300, dir: 0 },
     { to: 186, note: 'Checkpoint at the corner, then the busiest stretch. SOLD OUT: Geoduck #1 behind the easel' },
     { to: 228, note: 'Through the restaurant\u2019s back door' },
+  ],
+  '4-1': [
+    { note: 'Fremont Sunday Market: canopies are trampolines' },
+    { to: 23, note: 'Teriyaki in the ? block' },
+    { jump: 300 },
+    { wait: 650 },
+    { to: 30 },
+    ...rideCyclist(76, 77, 111, 'Up on the table: the yellow cyclist carries Geoduck #1. Hop on and ride'),
+    { to: 142, note: 'The big guy statue: a hidden block at his feet' },
+    { jump: 300 },
+    { to: 149, noJump: true, note: 'Geoduck #2 pops out on top: a running jump onto it' },
+    { to: 145.4, sprint: true, noJump: true, tol: 20 },
+    { jump: 300, to: 141.8, sprint: true },
+    { to: 166, note: 'Checkpoint, then the Flannel' },
+    { jump: 300 },
+    { wait: 650 },
+    { to: 214, note: 'A ditch: ride a purple cyclist across, or take a running jump' },
+    { to: 228, tol: 8, noJump: true, note: 'The rocket: a canopy bounce (hold jump) up to its nose' },
+    { jump: 300, to: 230 },
+    { until: (gs) => gs.player.body.velocity.y < -300, max: 4000, note: 'Geoduck #3' },
+    { to: 236, air: true, holdJump: true },
+    { to: 236, noJump: true },
+    { to: 261, note: 'The bus to the bridge' },
+  ],
+  '4-2': [
+    { note: 'Under the Bridge: climb the scaffold boards' },
+    { to: 9, noJump: true },
+    { jump: 300 },
+    ...climb(9, 19),
+    ...climb(19, 29),
+    ...climb(29, 19),
+    ...climb(19, 9),
+    ...climb(9, 19),
+    ...climb(19, 29, 'Crows patrol the boards'),
+    ...climb(29, 19),
+    ...climb(19, 9),
+    { to: 3, note: 'Off the left end of the board: Geoduck #1 behind the waterfall' },
+    { to: 5.5, tol: 8, noJump: true },
+    { jump: 300 },
+    ...climb(9, 19),
+    { to: 36, note: 'Halfway: the Rain Jacket' },
+    { jump: 300 },
+    { wait: 500 },
+    { to: 39, note: 'A hidden block next to it: Geoduck #3' },
+    { jump: 300 },
+    { wait: 400 },
+    { to: 41.6, tol: 8, noJump: true, note: 'Checkpoint, then up onto the block for the prize' },
+    { jump: 400, to: 39 },
+    { to: 30, noJump: true },
+    { jump: 300, note: 'Back to the boards' },
+    ...climb(29, 19),
+    ...climb(19, 9),
+    ...climb(9, 19),
+    ...climb(19, 29),
+    ...climb(29, 19),
+    ...climb(19, 9),
+    { to: 12.5, tol: 8, noJump: true, note: 'A short step up, then the crows\u2019 nest: Geoduck #2' },
+    { jump: 300 },
+    ...hop(11.5, 7),
+    { to: 6, noJump: true },
+    { jump: 300, dir: 0 },
+    ...hop(8.5, 13),
+    { to: 23, noJump: true },
+    { jump: 300, to: 27, sprint: true },
+    { to: 43, note: 'The hubcap door: knock first' },
+  ],
+  '4-B': [
+    { note: 'The Bridge Troll: Rain Jacket and a Geoduck first' },
+    { to: 10, note: 'Rain Jacket' },
+    { jump: 300 },
+    { wait: 650 },
+    { to: 4.5, noJump: true, note: 'Geoduck #1 over the plank' },
+    { jump: 300, dir: 0 },
+    { to: 24, note: 'Into the den: the walls close. A hidden block between the pillars' },
+    { jump: 300, dir: 0 },
+    { to: 22.8, tol: 10, noJump: true, note: 'Geoduck #2 pops out on top: jump to it from the pillar' },
+    { jump: 300, to: 21.2 },
+    { to: 21.4, tol: 6, noJump: true },
+    { jump: 300, to: 24 },
+    { jump: 300, to: 27.6, note: 'Geoduck #3 floats over the middle pillar' },
+    ...[1, 2, 3, 4, 5].flatMap((i) => trollRound(i === 1 ? 'Phase 1: wait on the pillar for his slam, then stomp him while he\u2019s dazed' : '')),
+    ...Array.from({ length: 16 }, (_, i) => i + 1).flatMap((i) => trollStompRound(i === 1 ? 'Phase 2: wind, and every slam smashes a pillar. Any stomp counts now' : '')),
+    { to: 53, note: 'A very large friend. The ferry is that way' },
   ],
   '1-1-bonus': [
     { note: 'Storm Drain: lattes along the pipes' },

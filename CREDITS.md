@@ -17,10 +17,13 @@
   - World 3 Seattle Center, 3-1 Fountain Plaza (and the World 3 postcard) — "Break the Fast", Vision Heat
   - 3-2 Monorail — "Arcadewave", Lupus Nocte
   - 3-3 The Line — "Dubious Intentions", Ludvig Moulin
+  - World 4 Fremont, 4-1 Sunday Market (and the World 4 postcard) — "Loopty Loops (Instrumental Version)", Pandaraps, Surfer Dave
+  - 4-2 Under the Bridge — "Changing the Plot", Moss Harman
+  - Bridge Troll fight — "Bless You", Radio Night
 - Sound effects — Epidemic Sound library (jump, latte, stomp, power-up, hurt, block, brick, death,
   fanfare, seagull, drain, 1-up, geoduck, checkpoint bell, cone boing, menu clicks, chainsaw,
   truck, goose honk, splash, Freeze ice pulse, scooter horn, pig oink, crow caw, elevator bell,
-  salmon whoosh, fountain geyser); anything else
+  salmon whoosh, fountain geyser, troll slam, car-husk crunch); anything else
   is synthesized in `src/core/audio/AudioManager.ts`
 - Licence check before a public release: confirm the Epidemic Sound plan covers use inside a
   distributed game, not only in videos / social content.

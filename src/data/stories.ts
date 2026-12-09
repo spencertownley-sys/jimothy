@@ -1,4 +1,4 @@
-// Cutscene scripts. Each beat is one painted Higgsfield panel (art/higgsfield 30-33, 60-63, 90-94, 116-120)
+// Cutscene scripts. Each beat is one painted Higgsfield panel (art/higgsfield 30-33, 60-63, 90-94, 116-120, 136-139)
 // with a slow Ken Burns move and a typed caption. Short captions only (GDD §6 tone guardrails).
 
 export interface StoryBeat {
@@ -263,6 +263,68 @@ export const STORIES: Record<string, Story> = {
         zoom: [1.0, 1.06],
         focus: { x: 0.5, y: 0.5 },
         holdMs: 6000,
+      },
+    ],
+  },
+  '4-1': {
+    music: 'fremont',
+    beats: [
+      {
+        image: 'story:sunday',
+        caption: 'Fremont, Sunday market. The crate went by on a cargo bike,\npedalled by two people in rainbow capes. Of course it did.',
+        zoom: [1.0, 1.14],
+        focus: { x: 0.62, y: 0.5 },
+        holdMs: 6000,
+      },
+      {
+        image: 'story:sunday',
+        caption: 'They were heading for the bridge.\nJimothy has heard things about the bridge.',
+        zoom: [1.14, 1.04],
+        focus: { x: 0.78, y: 0.4 },
+        holdMs: 5200,
+      },
+    ],
+  },
+  '4-2': {
+    music: 'bridge',
+    beats: [
+      {
+        image: 'story:bridge',
+        caption: 'Under the bridge, the crate sat on a ledge way, way up.\nThe crows had opinions about visitors.',
+        zoom: [1.0, 1.16],
+        focus: { x: 0.5, y: 0.3 },
+        holdMs: 5800,
+      },
+    ],
+  },
+  '4-B': {
+    music: 'troll',
+    beats: [
+      {
+        image: 'story:troll',
+        caption: 'Someone had hired a guard.\nA very large, very mossy guard.',
+        zoom: [1.0, 1.12],
+        focus: { x: 0.62, y: 0.45 },
+        holdMs: 5600,
+      },
+      {
+        image: 'story:troll',
+        caption: 'Jimothy did not have a plan.\nJimothy rarely has a plan.',
+        zoom: [1.12, 1.2],
+        focus: { x: 0.3, y: 0.7 },
+        holdMs: 5000,
+      },
+    ],
+  },
+  'postcard-w4': {
+    music: 'fremont',
+    beats: [
+      {
+        image: 'story:postcard_w4',
+        caption: 'Jimothy has acquired: a very large friend.\nHe says the crate went to the ferry.',
+        zoom: [1.0, 1.06],
+        focus: { x: 0.5, y: 0.5 },
+        holdMs: 6500,
       },
     ],
   },

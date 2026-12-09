@@ -52,6 +52,8 @@ const SFX: Record<string, Tone[]> = {
   truck: [{ f: 70, f2: 50, d: 2.5, w: 'sawtooth', g: 0.08 }],
   steam: [{ f: 2400, f2: 1800, d: 0.3, w: 'triangle', g: 0.05 }],
   geyser: [{ f: 300, f2: 1400, d: 0.35, w: 'triangle', g: 0.08 }],
+  slam: [{ f: 90, f2: 40, d: 0.4, w: 'square', g: 0.12 }],
+  crunch: [{ f: 220, f2: 60, d: 0.3, w: 'sawtooth', g: 0.08 }],
 };
 
 // Procedural loops standing in for the real tracks (§7.1). Notes are semitone offsets from A3.
@@ -119,6 +121,8 @@ const SAMPLE_SFX: Record<string, { file: string; gain: number }> = {
   ding: { file: 'sfx_ding', gain: 0.6 },
   whoosh: { file: 'sfx_whoosh', gain: 0.4 },
   geyser: { file: 'sfx_geyser', gain: 0.45 },
+  slam: { file: 'sfx_slam', gain: 0.8 },
+  crunch: { file: 'sfx_crunch', gain: 0.55 },
 };
 
 interface MusicFile {
@@ -146,6 +150,9 @@ const MUSIC_FILES: Record<string, MusicFile> = {
   needle: { file: 'needle', gain: 0.42 }, // "Break the Fast" – Vision Heat
   monorail: { file: 'monorail', gain: 0.4 }, // "Arcadewave" – Lupus Nocte
   line: { file: 'line', gain: 0.45 }, // "Dubious Intentions" – Ludvig Moulin
+  fremont: { file: 'fremont', gain: 0.42 }, // "Loopty Loops (Instrumental Version)" – Pandaraps, Surfer Dave
+  bridge: { file: 'bridge', gain: 0.45 }, // "Changing the Plot" – Moss Harman
+  troll: { file: 'troll', gain: 0.45 }, // "Bless You" – Radio Night
 };
 
 type LoadState = 'loading' | 'ready' | 'failed';

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 C=art/concept
 OUT=art/sprites
 rm -rf "$OUT"
-mkdir -p "$OUT"/{jimothy,enemies,items,blocks,ui,props}
+mkdir -p "$OUT"/{jimothy,enemies,items,blocks,ui,props,fremont}
 
 # cut <sheet> <geometry WxH+X+Y> <target-height> <out.png>
 cut() {
@@ -435,6 +435,74 @@ convert $HF/115_rain_streaks.jpg -resize '1280x720!' -quality 80 $BG/rain.jpg
 convert $HF/114_map_center.jpg -resize '1280x720!' -quality 86 $BG/map_center.jpg
 # ---- Story panels -------------------------------------------------------------------------------
 for pair in 116:center 117:poster 118:monorail 119:line 120:postcard_w3; do
+  n=${pair%%:*}; name=${pair#*:}
+  f=$(ls $HF/${n}_*.jpg)
+  convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg
+done
+# ======================================================================================
+# World 4 — Fremont: 4-1 Sunday Market, 4-2 Under the Bridge, 4-BOSS The Bridge Troll (121-139)
+# Everything here goes in the `fremont` atlas, which loads when you first reach World 4 (not at
+# boot). Crop boxes come from a connected-components pass over each grey sheet.
+# ======================================================================================
+F4=$OUT/fremont
+# ---- Market: canopy trampolines, furniture stairs, trestle table ---------------------------
+# the canopy's inside is grey sheet too: seed a fill under the awning as well as at the corners
+canopy() { convert $HF/125_canopy_furniture.jpg -crop "$1" +repage -alpha set -fuzz 8% -fill none \
+  -draw "matte 2,2 floodfill" -draw "matte 490,2 floodfill" -draw "matte 2,496 floodfill" -draw "matte 490,496 floodfill" \
+  -draw "matte 246,330 floodfill" -draw "matte 120,330 floodfill" -draw "matte 370,330 floodfill" \
+  -trim +repage -resize 156x "$2"; }
+canopy 496x500+49+311 $F4/canopy_teal.png
+canopy 495x500+585+311 $F4/canopy_orange.png
+cutfill $HF/125_canopy_furniture.jpg 337x513+1102+336 $F4/furniture.png -resize x170
+cutfill $HF/125_canopy_furniture.jpg 559x205+1458+612 $F4/table.png -resize 190x
+# ---- Solstice cyclists (moving platforms) ---------------------------------------------------
+cutfill $HF/126_cyclists.jpg 769x658+180+244 $F4/cyclist_yellow.png -resize x118
+cutfill $HF/126_cyclists.jpg 767x659+1128+243 $F4/cyclist_purple.png -resize x118
+# ---- Props: signpost, dinosaur topiary, the big guy statue, rocket, dandelions ---------------
+cutfill $HF/127_fremont_props.jpg 321x853+62+139 $F4/signpost.png -resize x280
+# the hedge's fuzzy edge needs a looser key than the hard-edged props
+convert $HF/127_fremont_props.jpg -crop 464x702+346+295 +repage -alpha set -fuzz 16% -fill none \
+  -draw "matte 2,2 floodfill" -draw "matte 461,2 floodfill" -draw "matte 2,699 floodfill" -draw "matte 461,699 floodfill" \
+  -trim +repage -resize x230 $F4/dino.png
+cutfill $HF/127_fremont_props.jpg 442x865+849+154 $F4/statue.png -resize x290
+cutfill $HF/127_fremont_props.jpg 314x732+1328+266 $F4/rocket.png -resize x300
+cutfill $HF/127_fremont_props.jpg 325x536+1662+437 $F4/dandelions.png -resize x110
+# ---- Under the bridge: hubcap boss door, car husk, rebar, waterfall pipe, crow nest ---------
+cutfill $HF/133_hubcap_husk_rebar.jpg 792x681+58+29 $F4/hubcap.png -resize x190
+cutfill $HF/133_hubcap_husk_rebar.jpg 1010x428+942+50 $F4/carhusk.png -resize 160x
+cutfill $HF/133_hubcap_husk_rebar.jpg 943x335+64+758 $F4/rebar.png -resize 240x
+cutfill $HF/133_hubcap_husk_rebar.jpg 410x616+952+500 $F4/waterfall.png -resize x260
+cutfill $HF/133_hubcap_husk_rebar.jpg 608x449+1379+615 $F4/nest.png -resize 96x
+# ---- The Bridge Troll: idle, wind-up, throw, dazed (art faces left) -------------------------
+cutfill $HF/134_troll_poses.jpg 386x600+64+216 $F4/troll_idle.png -resize x300
+cutfill $HF/134_troll_poses.jpg 482x769+518+47 $F4/troll_raise.png -resize x300
+cutfill $HF/134_troll_poses.jpg 548x763+999+61 $F4/troll_throw.png -resize x300
+cutfill $HF/134_troll_poses.jpg 499x538+1507+301 $F4/troll_dazed.png -resize x200
+# despeck: a crop box can catch a sliver of the neighbouring object; keep only big pieces
+for f in $F4/*.png; do
+  convert "$f" -alpha extract -threshold 50% -define connected-components:area-threshold=400 \
+    -define connected-components:mean-color=true -connected-components 8 $TMP/mask.png
+  convert "$f" \( +clone -alpha extract $TMP/mask.png -compose multiply -composite \) \
+    -alpha off -compose copy_opacity -composite -trim +repage "$f"
+done
+# ---- Tilesets: brick street (4-1), mossy concrete with rebar ledges (4-2, boss) -------------
+tileset fremont $HF/124_brick_tex.jpg $HF/125_canopy_furniture.jpg 547x52+1464+622 62
+# scaffold boards under the bridge: the weathered dock planks from the Locks
+tileset bridge $HF/131_concrete_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350 48
+# ---- Parallax --------------------------------------------------------------------------
+convert $HF/121_fremont_far.jpg -resize x720 $TMP/ff.png; mirror $TMP/ff.png $TMP/ff2.png
+convert $TMP/ff2.png -quality 84 $BG/bg_fremont_far.jpg
+keygrey $HF/122_fremont_mid.jpg $BG/bg_fremont_mid.png 400
+keygrey $HF/123_fremont_near.jpg $BG/bg_fremont_near.png 200
+convert $HF/129_bridge_far.jpg -resize x720 $TMP/bf.png; mirror $TMP/bf.png $TMP/bf2.png
+convert $TMP/bf2.png -quality 84 $BG/bg_bridge_far.jpg
+keygrey $HF/130_pillars_mid.jpg $BG/bg_pillars_mid.png 720 840 400
+# the far, washed-out pillars glow against the dark under-bridge sky: sink pale greys into teal shadow
+convert $BG/bg_pillars_mid.png -channel RGB -fx 'sat=max(r,max(g,b))-min(r,min(g,b)); (sat<0.12 && lightness>0.45) ? u*0.42 + 0.02 : u' +channel $BG/bg_pillars_mid.png
+# World 4 map (the market, the bridge, the troll's cave)
+convert $HF/135_map_fremont.jpg -resize '1280x720!' -quality 86 $BG/map_fremont.jpg
+# ---- Story panels -------------------------------------------------------------------------------
+for pair in 136:sunday 137:bridge 138:troll 139:postcard_w4; do
   n=${pair%%:*}; name=${pair#*:}
   f=$(ls $HF/${n}_*.jpg)
   convert "$f" -resize '1280x720^' -gravity center -extent 1280x720 -quality 84 $ST/$name.jpg

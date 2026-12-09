@@ -23,9 +23,9 @@ export class PathMover extends Phaser.Physics.Arcade.Sprite {
   /** called when it disappears (caught) or reappears (thrown) */
   onShow?: (visible: boolean, p: PathPoint) => void;
 
-  constructor(scene: Phaser.Scene, frame: string, path: (tMs: number) => PathPoint, startMs: number, bodyW: number, bodyH: number, bodyTop: number) {
+  constructor(scene: Phaser.Scene, frame: string, path: (tMs: number) => PathPoint, startMs: number, bodyW: number, bodyH: number, bodyTop: number, atlas = 'blocks') {
     const p0 = path(startMs);
-    super(scene, p0.x, p0.y, 'blocks', frame);
+    super(scene, p0.x, p0.y, atlas, frame);
     this.path = path;
     this.t = startMs;
     scene.add.existing(this);

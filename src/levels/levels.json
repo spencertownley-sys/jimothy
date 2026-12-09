@@ -166,6 +166,58 @@
       "x": 210,
       "y": 440
     },
-    "postcard": "postcard-w3"
+    "postcard": "postcard-w3",
+    "next": "4-1"
+  },
+  {
+    "id": "4-1",
+    "world": 4,
+    "name": "Sunday Market",
+    "file": "4-1.tmj",
+    "music": "fremont",
+    "parallaxSet": "fremont",
+    "timeLimit": 0,
+    "autoScroll": 0,
+    "wind": 0,
+    "par": 110,
+    "next": "4-2",
+    "map": {
+      "x": 300,
+      "y": 400
+    }
+  },
+  {
+    "id": "4-2",
+    "world": 4,
+    "name": "Under the Bridge",
+    "file": "4-2.tmj",
+    "music": "bridge",
+    "parallaxSet": "bridge",
+    "timeLimit": 0,
+    "autoScroll": 0,
+    "wind": 0,
+    "par": 150,
+    "next": "4-B",
+    "map": {
+      "x": 735,
+      "y": 300
+    }
+  },
+  {
+    "id": "4-B",
+    "world": 4,
+    "name": "The Bridge Troll",
+    "file": "4-B.tmj",
+    "music": "bridge",
+    "parallaxSet": "troll",
+    "timeLimit": 0,
+    "autoScroll": 0,
+    "wind": 0,
+    "par": 120,
+    "map": {
+      "x": 1065,
+      "y": 420
+    },
+    "postcard": "postcard-w4"
   }
 ]
