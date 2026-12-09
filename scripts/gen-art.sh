@@ -24,9 +24,10 @@ cut() {
 }
 
 # cutk: like cut, but keeps only the largest opaque shape, so a neighbouring frame's tail or a
-# thrown droplet that falls inside the crop box doesn't widen the frame. For animation frames.
+# thrown droplet that falls inside the crop box neither widens the frame nor shows up in it
+# (everything outside that shape is made transparent). For animation frames.
 cutk() {
-  local sheet="$1" geo="$2" h="$3" out="$4" tmp bb
+  local sheet="$1" geo="$2" h="$3" out="$4" tmp bb drop id
   local w hh
   w=${geo%%x*}; hh=${geo#*x}; hh=${hh%%+*}
   tmp="$(mktemp --suffix=.png)"
@@ -35,8 +36,26 @@ cutk() {
     -draw "matte 2,$((hh-3)) floodfill" -draw "matte $((w-3)),$((hh-3)) floodfill" "$tmp"
   bb=$(convert "$tmp" -alpha extract -threshold 50% -define connected-components:verbose=true \
     -connected-components 8 null: | awk '/gray\(255\)/ { if ($4 > best) { best = $4; box = $2 } } END { print box }')
+  # pieces of neighbouring frames are clipped by the crop box: every solid shape that touches its
+  # border (other than the largest) is erased, with a few px of its soft rim
+  drop=$(convert "$tmp" -alpha extract -threshold 50% -define connected-components:verbose=true \
+    -connected-components 8 null: | awk -v W="$w" -v H="$hh" '/gray\(255\)/ {
+      split($2, g, /[x+]/); id = $1; sub(":", "", id)
+      if ($4 > best) { if (bid != "" && btouch) list = list "," bid; best = $4; bid = id; btouch = 0 }
+      touch = (g[3] == 0 || g[4] == 0 || g[3] + g[1] >= W || g[4] + g[2] >= H)
+      if (id == bid) btouch = touch; else if (touch) list = list "," id
+    } END { print substr(list, 2) }')
+  if [ -n "$drop" ]; then
+    # a mask of those shapes from the label image (each pixel holds its shape's id), grown a few px
+    local sel=""
+    for id in ${drop//,/ }; do sel="$sel${sel:+ || }abs(u*QuantumRange-$id)<0.5"; done
+    convert "$tmp" -alpha extract -threshold 50% -connected-components 8 -fx "$sel" \
+      -morphology dilate disk:4 -negate "$tmp.keep.png"
+    convert "$tmp" \( +clone -alpha extract "$tmp.keep.png" -compose multiply -composite \) \
+      -alpha off -compose copy_opacity -composite "$tmp"
+  fi
   convert "$tmp" -crop "$bb" +repage -trim +repage -resize "x$h" "$out"
-  rm -f "$tmp"
+  rm -f "$tmp" "$tmp.keep.png"
 }
 
 # ---- Jimothy (approved v3 sheet; sheet 27 for power-up looks) -----------------------
@@ -153,6 +172,15 @@ keyout() {
 }
 # mirror <in> <out>: append a flopped copy so the strip wraps seamlessly left-right.
 mirror() { convert "$1" \( +clone -flop \) +append +repage "$2"; }
+# wrapblend <in> <out>: wrap a strip without mirroring it. The last 300 px are cross-faded into
+# the first 300 px and then dropped, so the right edge runs straight on into the left edge. Only
+# for open skies and water: hard shapes (towers, trees up close) would show as a faint ghost.
+wrapblend() {
+  local w; w=$(identify -format %w "$1")
+  convert "$1" \( -clone 0 -crop 300x720+$((w - 300))+0 +repage \) \( -clone 0 -crop 300x720+0+0 +repage \) \
+    \( -size 720x300 gradient:white-black -rotate 90 \) \( -clone 1,2,3 -composite \) -delete 1-3 \
+    \( -clone 0 -crop $((w - 300))x720+0+0 +repage \) -delete 0 +swap -geometry +0+0 -composite "$2"
+}
 
 # ---- Blocks -------------------------------------------------------------------------
 # Chalkboard "?" block: keep the golden glow around the frame. The 2048 px sheet is scaled so
@@ -243,9 +271,10 @@ identify public/assets/tilesets/ballard.png
 
 # ---- Backgrounds -------------------------------------------------------------------
 BG=public/assets/backgrounds
-# far: sky, Olympics and distant cedars, mirrored so it wraps.
+# far: sky, Olympics and distant cedars, cross-faded at the ends so it wraps (a mirrored copy
+# made a butterfly-symmetric sky).
 convert $HF/14_bg_far.jpg -resize x720 $TMP/far.png
-mirror $TMP/far.png $TMP/far2.png
+wrapblend $TMP/far.png $TMP/far2.png
 convert $TMP/far2.png -quality 84 $BG/bg_ballard_far.jpg
 # mid: craftsman houses with their grey ground keyed out.
 convert $HF/15_bg_mid.jpg -crop 2048x740+0+20 +repage -alpha set -fuzz 7% -fill none \
@@ -382,19 +411,21 @@ mirror $TMP/water.png $TMP/water2.png
 convert $TMP/water2.png -depth 8 $BG/water.png
 convert $TMP/water2.png -modulate 105,90,330 -fill '#ff9a5a' -colorize 18% -depth 8 $BG/water_dusk.png
 # ---- Parallax --------------------------------------------------------------------------
-convert $HF/40_locks_far.jpg -resize x720 $TMP/lf.png; mirror $TMP/lf.png $TMP/lf2.png
+convert $HF/40_locks_far.jpg -resize x720 $TMP/lf.png; wrapblend $TMP/lf.png $TMP/lf2.png
 convert $TMP/lf2.png -quality 84 $BG/bg_locks_far.jpg
 convert $HF/41_locks_mid.jpg -alpha set -fuzz 7% -fill none \
   -draw "matte 2,2 floodfill" -draw "matte 2045,2 floodfill" -draw "matte 2,866 floodfill" -draw "matte 2045,866 floodfill" \
   -trim +repage -resize x400 $TMP/lm.png
 mirror $TMP/lm.png $BG/bg_locks_mid.png
-convert $HF/50_dusk_far.jpg -resize x720 $TMP/df.png; mirror $TMP/df.png $TMP/df2.png
+convert $HF/50_dusk_far.jpg -resize x720 $TMP/df.png; wrapblend $TMP/df.png $TMP/df2.png
 convert $TMP/df2.png -quality 84 $BG/bg_beach_far.jpg
 # the grey shows through the branches too, so key it out everywhere (not just a flood fill)
-convert $HF/51_dunes_mid.jpg -crop 2048x800+0+0 +repage $TMP/dm_c.png
-dbg=$(convert $TMP/dm_c.png -format '%[pixel:p{2040,5}]' info:)
+# (220 is sheet 51 with the treetops it cut off painted in, so the canopy ends in its own silhouette;
+# resized by width to keep sheet 51's scale)
+convert $HF/220_dunes_mid_tops.jpg -crop 2720x1440+0+0 +repage $TMP/dm_c.png
+dbg=$(convert $TMP/dm_c.png -format '%[pixel:p{2714,5}]' info:)
 convert $TMP/dm_c.png -alpha set -fuzz 9% -transparent "$dbg" $TMP/dm_k.png
-convert $TMP/dm_k.png -trim +repage -resize x380 $TMP/dm.png
+convert $TMP/dm_k.png -trim +repage -resize 1004x $TMP/dm.png
 mirror $TMP/dm.png $BG/bg_beach_mid.png
 # ---- Story panels: 1-2 and 1-3 cutscenes, World 1 postcard ---------------------------------
 for pair in 60:locks_truck 61:herschel 62:goose_gang 63:postcard_w1; do
@@ -446,12 +477,30 @@ keygrey() { # keygrey <src> <out> <height> [sample-x sample-y]: global key of th
 }
 # the market facade has the neon sign on it, so no mirroring (it would read backwards) and only
 # the outer grey is keyed (flood fill), not grey shades inside the buildings
-pbg=$(convert $HF/71_pike_mid.jpg -format '%[pixel:p{5,5}]' info:)
-convert $HF/71_pike_mid.jpg -alpha set -fuzz 6% -fill none \
-  -draw "matte 2,2 floodfill" -draw "matte 2045,2 floodfill" -draw "matte 1024,2 floodfill" \
-  -fuzz 2.5% -transparent "$pbg" -trim +repage -resize x420 $BG/bg_pike_mid.png
+# 222 is sheet 71 with the cut-off buildings finished (the tall brick corner gets its cornice and side
+# wall, the far-left one its side wall), so both ends of the strip are a gap and it wraps cleanly
+pbg=$(convert $HF/222_pike_mid_ends.jpg -format '%[pixel:p{5,5}]' info:)
+convert $HF/222_pike_mid_ends.jpg -alpha set -fuzz 6% -fill none \
+  -draw "matte 2,2 floodfill" -draw "matte 2717,2 floodfill" -draw "matte 1360,2 floodfill" \
+  -draw "matte 2,1533 floodfill" -draw "matte 2717,1533 floodfill" \
+  -fuzz 2.5% -transparent "$pbg" $TMP/pm.png
+# the painted sky glows pale along the rooftops and the tall corner's wall: drop pale pixels within
+# 5 px of the keyed sky, but not the string-light bulbs (white cores) and their glow
+convert $TMP/pm.png \
+  \( -clone 0 -alpha off -fuzz 10% -fill red -opaque "rgb(230,222,210)" -fill black +opaque red -fill white -opaque red \) \
+  \( -clone 0 -alpha extract -negate -morphology Dilate Disk:5 \) \
+  \( -clone 0 -alpha off -fuzz 3% -fill red -opaque white -fill black +opaque red -fill white -opaque red -morphology Dilate Disk:9 -negate \) \
+  -delete 0 -compose multiply -flatten -negate $TMP/pmkeep.png
+convert $TMP/pm.png -alpha extract $TMP/pmkeep.png -compose multiply -composite $TMP/pma.png
+convert $TMP/pm.png $TMP/pma.png -alpha off -compose copyopacity -composite $TMP/pm2.png
+convert $TMP/pm2.png -trim +repage -bordercolor none -border 24x0 -resize 48.5% $BG/bg_pike_mid.png
 keygrey $HF/72_pike_near.jpg $BG/bg_pike_near.png 240
-keygrey $HF/76_alley_mid.jpg $BG/bg_alley_mid.png 460 1024 5
+# 221 is sheet 76 with the top storeys and rooflines the sheet cut off painted in. Both ends are a
+# wall that meets its mirror image, so the soft keyed rim is cut off (no sky sliver at the joins)
+abg=$(convert $HF/221_alley_mid_roofs.jpg -format '%[pixel:p{1360,5}]' info:)
+convert $HF/221_alley_mid_roofs.jpg -alpha set -fuzz 8% -transparent "$abg" -trim +repage \
+  -gravity west -chop 23x0 -gravity east -chop 7x0 +gravity -resize x722 $TMP/am.png
+mirror $TMP/am.png $BG/bg_alley_mid.png
 keygrey $HF/77_waterfront_mid.jpg $BG/bg_waterfront_mid.png 400
 # World 2 map (Pike Place and the waterfront only)
 convert $HF/89_map_pike.jpg -resize '1280x720!' -quality 86 $BG/map_pike.jpg
@@ -492,7 +541,7 @@ cutfill $HF/112_fountain_kids.jpg 1683x726+173+218 $OUT/props/fountainkids.png -
 # ---- Tileset: wet plaza paving (3-1, 3-2 stations); 3-3 reuses the Post Alley cobbles --------
 tileset plaza $HF/103_plaza_tex.jpg $HF/105_gantry_beam_billboard.jpg 500x100+760+165 0
 # ---- Parallax --------------------------------------------------------------------------
-convert $HF/100_center_far.jpg -resize x720 $TMP/cf.png; mirror $TMP/cf.png $TMP/cf2.png
+convert $HF/100_center_far.jpg -resize x720 $TMP/cf.png; wrapblend $TMP/cf.png $TMP/cf2.png
 convert $TMP/cf2.png -quality 84 $BG/bg_center_far.jpg
 convert $HF/106_downtown_far.jpg -resize x720 $TMP/mf.png; mirror $TMP/mf.png $TMP/mf2.png
 convert $TMP/mf2.png -quality 84 $BG/bg_downtown_far.jpg
@@ -573,8 +622,13 @@ keygrey $HF/123_fremont_near.jpg $BG/bg_fremont_near.png 200
 convert $HF/129_bridge_far.jpg -resize x720 $TMP/bf.png; mirror $TMP/bf.png $TMP/bf2.png
 convert $TMP/bf2.png -quality 84 $BG/bg_bridge_far.jpg
 keygrey $HF/130_pillars_mid.jpg $BG/bg_pillars_mid.png 720 840 400
-# the far, washed-out pillars glow against the dark under-bridge sky: sink pale greys into teal shadow
-convert $BG/bg_pillars_mid.png -channel RGB -fx 'sat=max(r,max(g,b))-min(r,min(g,b)); (sat<0.12 && lightness>0.45) ? u*0.42 + 0.02 : u' +channel $BG/bg_pillars_mid.png
+# the far, washed-out pillars glow against the dark under-bridge sky: sink pale greys into teal shadow.
+# The sink fades in with paleness and greyness (a hard cut-off left light/dark speckles on the grey
+# pillars), and the keyed edge is cleaned: specks and pinholes dropped, then a soft 1 px edge.
+convert $BG/bg_pillars_mid.png -channel RGB \
+  -fx 'sat=max(r,max(g,b))-min(r,min(g,b)); kk=clamp((0.14-sat)/0.06)*clamp((lightness-0.33)/0.16); u*(1-0.58*kk)+0.02*kk' \
+  +channel \( +clone -alpha extract -morphology open disk:1.5 -morphology close disk:1.5 -blur 0x0.7 \) \
+  -alpha off -compose copy_opacity -composite $BG/bg_pillars_mid.png
 # World 4 map (the market, the bridge, the troll's cave)
 convert $HF/135_map_fremont.jpg -resize '1280x720!' -quality 86 $BG/map_fremont.jpg
 # ---- Story panels -------------------------------------------------------------------------------
@@ -623,7 +677,7 @@ done
 tileset deck $HF/144_deck_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350
 tileset forest $HF/152_moss_tex.jpg $HF/64_dock_planks.jpg 1600x230+200+350 58
 # ---- Parallax --------------------------------------------------------------------------
-convert $HF/141_ferry_far.jpg -resize x720 $TMP/sf.png; mirror $TMP/sf.png $TMP/sf2.png
+convert $HF/141_ferry_far.jpg -resize x720 $TMP/sf.png; wrapblend $TMP/sf.png $TMP/sf2.png
 convert $TMP/sf2.png -quality 84 $BG/bg_sound_far.jpg
 # the cabin's shaded white walls are as grey as the sheet: flood the sky in from the top edge only
 cbg=$(convert $HF/142_ferry_cabin_mid.jpg -format '%[pixel:p{5,5}]' info:)
@@ -669,8 +723,11 @@ for f in $FS/*.png; do
   convert "$f" \( +clone -alpha extract $TMP/mask.png -compose multiply -composite \) \
     -alpha off -compose copy_opacity -composite -trim +repage "$f"
 done
-# the karaoke bar's stage: a big backdrop prop behind the Crow DJ's arena
-convert $HF/169_karaoke_stage.jpg -resize 1040x $FS/karaoke.png
+# the karaoke bar's stage: a big backdrop prop behind the Crow DJ's arena. 223 is sheet 169 framed by
+# the bar's own brick walls and cornice (a cutaway), so it doesn't end in hard edges against the sky.
+convert $HF/223_karaoke_bar_frame.jpg -alpha set -fuzz 6% -fill none \
+  -draw "matte 2,2 floodfill" -draw "matte 3165,2 floodfill" -draw "matte 2,1341 floodfill" -draw "matte 3165,1341 floodfill" \
+  -trim +repage -gravity south -chop 0x18 +gravity -resize x441 $FS/karaoke.png
 # the rainbow crosswalk, flattened into a strip of paint on the street
 convert $HF/167_rainbow_crosswalk.jpg -crop 1400x300+0+390 +repage -resize '960x40!' $FS/crosswalk.png
 # ---- Tileset: wet neon sidewalk over old brick ---------------------------------------------
@@ -681,6 +738,18 @@ convert $TMP/cf2.png -quality 84 $BG/bg_capitol_far.jpg
 keygrey $HF/163_capitol_mid.jpg $BG/bg_capitol_mid.png 420 5 5
 # the sheet came with a few blurry pale 'ghost' buildings in the sky: drop pale, colourless pixels
 convert $BG/bg_capitol_mid.png -channel A -fx 'sat=max(r,max(g,b))-min(r,min(g,b)); (sat<0.1 && lightness>0.5) ? 0 : a' +channel $BG/bg_capitol_mid.png
+# ...which leaves the ghosts' darker bits (a grey slab that reads like a platform) floating above the
+# skyline: erase every shape that ends in the top half of the strip
+H=$(identify -format %h $BG/bg_capitol_mid.png)
+sel=$(convert $BG/bg_capitol_mid.png -alpha extract -threshold 5% -define connected-components:verbose=true \
+  -connected-components 8 null: | awk -v H="$H" '/gray\(255\)/ { split($2, g, /[x+]/)
+    if (g[4] + g[2] < H / 2) { sub(":", "", $1); s = s (s ? " || " : "") "abs(u*QuantumRange-" $1 ")<0.5" } } END { print s }')
+if [ -n "$sel" ]; then
+  convert $BG/bg_capitol_mid.png -alpha extract -threshold 5% -connected-components 8 -fx "$sel" \
+    -morphology dilate disk:2 -negate $TMP/cm_keep.png
+  convert $BG/bg_capitol_mid.png \( +clone -alpha extract $TMP/cm_keep.png -compose multiply -composite \) \
+    -alpha off -compose copy_opacity -composite $BG/bg_capitol_mid.png
+fi
 keygrey $HF/164_capitol_near.jpg $BG/bg_capitol_near.png 260 5 5
 convert $HF/170_map_capitol.jpg -resize '1280x720!' -quality 86 $BG/map_capitol.jpg
 for pair in 171:capitol 172:postcard_secret 209:postcard_all; do

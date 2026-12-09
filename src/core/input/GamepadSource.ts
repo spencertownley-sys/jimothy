@@ -4,6 +4,26 @@ export type GamepadPreset = 'classic' | 'modern';
 
 const DEAD = 0.5;
 
+export type PadKey = 'jump' | 'a' | 'b' | 'start';
+export type Padmap = Partial<Record<PadKey, number>>;
+
+/** The button a layout gives an action before any remap (classic jump has none: up jumps). */
+export function defaultPadButton(key: PadKey, preset: GamepadPreset): number | undefined {
+  const modern = preset === 'modern';
+  return { start: 9, b: 1, a: modern ? 2 : 0, jump: modern ? 0 : undefined }[key];
+}
+
+/** The button that does an action now: the remap if there is one, else the layout's default. */
+export function padButtonFor(key: PadKey, preset: GamepadPreset, padmap: Padmap): number | undefined {
+  return padmap[key] ?? defaultPadButton(key, preset);
+}
+
+/** Standard-mapping button names, so "button 0" reads as something on the pad. */
+const PAD_NAMES = ['A / Cross', 'B / Circle', 'X / Square', 'Y / Triangle', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
+export const padName = (i: number): string => PAD_NAMES[i] ?? `Button ${i}`;
+/** Short names for one-line help ("Hold B to sprint"). */
+export const padShortName = (i: number): string => padName(i).split(' / ')[0];
+
 /**
  * Standard-mapping gamepad. "classic" keeps parity with the keyboard: d-pad up (or stick up)
  * jumps, button 0 = A, button 1 = B. "modern" puts jump on button 0 and A on button 2.
@@ -11,7 +31,8 @@ const DEAD = 0.5;
 export class GamepadSource implements InputSource {
   preset: GamepadPreset = 'classic';
   /** Remapped buttons (Options → Controls) win over the preset for jump, a, b and start. */
-  padmap: Partial<Record<'jump' | 'a' | 'b' | 'start', number>> = {};
+  padmap: Padmap = {};
+  private menuSnap: InputSnapshot = emptySnapshot();
   private getPads: () => (Gamepad | null)[];
 
   constructor(getPads?: () => (Gamepad | null)[]) {
@@ -22,6 +43,7 @@ export class GamepadSource implements InputSource {
 
   read(): InputSnapshot {
     const s = emptySnapshot();
+    const menu = emptySnapshot();
     for (const pad of this.getPads()) {
       if (!pad || !pad.connected) continue;
       const b = (i: number): boolean => Boolean(pad.buttons[i]?.pressed);
@@ -30,16 +52,38 @@ export class GamepadSource implements InputSource {
       s.left ||= b(14) || ax < -DEAD;
       s.right ||= b(15) || ax > DEAD;
       s.down ||= b(13) || ay > DEAD;
-      const m = this.padmap;
-      const modern = this.preset === 'modern';
-      s.start ||= b(m.start ?? 9);
+      const btn = (key: PadKey): boolean => {
+        const i = padButtonFor(key, this.preset, this.padmap);
+        return i !== undefined && b(i);
+      };
+      s.start ||= btn('start');
       // up on the d-pad or stick always jumps too
-      s.jump ||= b(12) || ay < -DEAD || (m.jump !== undefined ? b(m.jump) : modern && b(0));
-      s.a ||= b(m.a ?? (modern ? 2 : 0));
-      s.b ||= b(m.b ?? 1);
+      s.jump ||= b(12) || ay < -DEAD || btn('jump');
+      s.a ||= btn('a');
+      s.b ||= btn('b');
+      // menus: d-pad or stick to move, A to choose, B to go back, whatever the layout or remaps
+      menu.left ||= s.left;
+      menu.right ||= s.right;
+      menu.down ||= s.down;
+      menu.jump ||= b(12) || ay < -DEAD;
+      menu.a ||= b(0);
+      menu.b ||= b(1);
+      menu.start ||= b(9);
     }
+    this.menuSnap = menu;
     return s;
   }
+
+  /** The fixed menu buttons as of the last read(). */
+  menu(): InputSnapshot {
+    return this.menuSnap;
+  }
+}
+
+/** True when the browser reports a connected gamepad (it may only after a button press). */
+export function padConnected(): boolean {
+  const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? Array.from(navigator.getGamepads()) : [];
+  return pads.some((p) => p?.connected);
 }
 
 /** Every button index held right now on any connected pad. */

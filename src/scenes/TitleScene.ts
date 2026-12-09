@@ -6,14 +6,25 @@ import { newRun, RUN_KEY } from '../core/run';
 import { Save } from '../core/save/Save';
 import { FIRST_LEVEL } from '../core/save/SaveV1';
 import { TOTAL_GEODUCKS } from '../data/gallery';
-import { levelById, mapLevels } from '../levels/LevelDef';
+import { levelById } from '../levels/LevelDef';
+import { continueStop, countedStops } from '../levels/progress';
 import { Menu } from '../ui/Menu';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { wantsTouchControls } from '../ui/TouchControls';
+
+/** `menu`: coming back from a page the title menu opened, so skip PRESS START and show the menu again. */
+export interface TitleData {
+  menu?: boolean;
+}
+
+/** registry key: the title menu item last chosen, so coming back puts the cursor on it */
+const MENU_INDEX_KEY = 'title.menuIndex';
 
 export class TitleScene extends Phaser.Scene {
   private menu?: Menu;
   private press!: Phaser.GameObjects.Text;
+  /** the "Start over?" question in front of New Game when there is a save */
+  private confirmText?: Phaser.GameObjects.Text;
   private tapped = false;
   private input_ = getInput().state;
 
@@ -21,12 +32,13 @@ export class TitleScene extends Phaser.Scene {
     super({ key: 'Title' });
   }
 
-  create(): void {
+  create(data?: TitleData): void {
     const W = CONFIG.WIDTH;
     const H = CONFIG.HEIGHT;
     this.input_.reset();
     this.tapped = false;
     this.menu = undefined;
+    this.confirmText = undefined;
     if (this.textures.exists('bg:title')) this.add.image(W / 2, H / 2, 'bg:title');
     else this.cameras.main.setBackgroundColor(COLORS.cedar);
     this.playLoop();
@@ -49,10 +61,16 @@ export class TitleScene extends Phaser.Scene {
 
     this.press = uiText(this, W / 2, H - 110, wantsTouchControls() ? 'TAP TO START' : 'PRESS START', { fontSize: 34, color: COLORS.paper }).setOrigin(0.5);
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    uiText(this, W / 2, H - 28, 'Jimothy is a real, wild raccoon. Please admire from a distance.  ·  Unofficial fan game, not affiliated with anyone.', {
-      fontSize: 15, color: COLORS.mist, display: false,
-    }).setOrigin(0.5);
+    // on a phone the line is drawn bigger, so it goes on two lines
+    const sep = wantsTouchControls() ? '\n' : '  ·  ';
+    uiText(this, W / 2, H - 6, `Jimothy is a real, wild raccoon. Please admire from a distance.${sep}Unofficial fan game, not affiliated with anyone.`, {
+      fontSize: smallSize(15, 24), color: COLORS.mist, display: false, align: 'center',
+    }).setOrigin(0.5, 1);
     this.input.on('pointerdown', () => (this.tapped = true));
+    if (data?.menu) {
+      AudioManager.music('title');
+      this.showMenu();
+    }
   }
 
   override update(): void {
@@ -103,14 +121,16 @@ export class TitleScene extends Phaser.Scene {
     if (!Save.hasProgress()) return;
     const save = Save.get();
     const W = CONFIG.WIDTH;
-    const at = levelById(save.unlocked[save.unlocked.length - 1]);
-    const stops = mapLevels().filter((l) => l.file);
+    const at = levelById(continueStop(save.unlocked));
+    const stops = countedStops(save.unlocked);
     const done = stops.filter((l) => save.cleared.includes(l.id)).length;
     const x = W - 60;
-    this.add.rectangle(x - 190, 608, 400, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
-    uiText(this, x - 370, 572, 'CONTINUE FROM', { fontSize: 15, color: COLORS.mist, display: false }).setOrigin(0, 0.5).setDepth(5);
-    uiText(this, x - 370, 604, at ? `${at.id}  ${at.name}` : '', { fontSize: 24, color: COLORS.amber }).setOrigin(0, 0.5).setDepth(5);
-    uiText(this, x - 370, 640, `${done} of ${stops.length} stops  ·  ${Save.totalGeoducks()} of ${TOTAL_GEODUCKS} geoducks`, { fontSize: 17, display: false })
+    // on a phone the disclaimer is two bigger lines, so the card sits higher to stay clear of it
+    const y = wantsTouchControls() ? 580 : 608;
+    this.add.rectangle(x - 190, y, 400, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
+    uiText(this, x - 370, y - 36, 'CONTINUE FROM', { fontSize: smallSize(15, 20), color: COLORS.mist, display: false }).setOrigin(0, 0.5).setDepth(5);
+    uiText(this, x - 370, y - 4, at ? `${at.id}  ${at.name}` : '', { fontSize: 24, color: COLORS.amber }).setOrigin(0, 0.5).setDepth(5);
+    uiText(this, x - 370, y + 32, `${done} of ${stops.length} stops  ·  ${Save.totalGeoducks()} of ${TOTAL_GEODUCKS} geoducks`, { fontSize: smallSize(17, 21), display: false })
       .setOrigin(0, 0.5).setDepth(5);
   }
 
@@ -119,20 +139,52 @@ export class TitleScene extends Phaser.Scene {
     // the menu sits to the left so the raccoon in the key art stays in view
     this.add.rectangle(60 + 200, 463, 400, 340, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40).setDepth(4);
     this.progressCard();
-    this.menu = new Menu(this, 96, 330, [
-      { label: 'New Game', onSelect: () => this.newGame() },
-      { label: 'Continue', disabled: !Save.hasProgress(), onSelect: () => this.scene.start('WorldMap') },
-      { label: 'Options', onSelect: () => this.scene.start('Options', { back: 'Title' }) },
-      { label: 'Route Review', onSelect: () => this.scene.start('ReviewMenu') },
-      { label: 'Gallery', onSelect: () => this.scene.start('Gallery') },
-      { label: "Jimothy's Seattle", disabled: !Save.hasProgress(), onSelect: () => this.scene.start('Stats') },
-      { label: 'Credits', onSelect: () => this.scene.start('Credits') },
-      // the launch page lives next to the game (…/jimothy/launch/); same tab, so no popup blocker
-      { label: 'Launch Page', onSelect: () => window.location.assign(new URL('launch/', window.location.href).href) },
-    ], { gap: 38, fontSize: 28, width: 320 });
+    // back from a page this menu opened: the cursor goes back to that item; otherwise, with a save, it starts on Continue
+    const back = this.registry.get(MENU_INDEX_KEY) as number | undefined;
+    this.mainMenu(back ?? (Save.hasProgress() ? 1 : 0));
   }
 
+  private mainMenu(index: number): void {
+    this.menu?.destroy();
+    this.confirmText?.destroy();
+    this.confirmText = undefined;
+    const go = (i: number, scene: string, data?: object) => (): void => {
+      this.registry.set(MENU_INDEX_KEY, i);
+      this.scene.start(scene, data);
+    };
+    const items = [
+      { label: 'New Game', onSelect: () => this.newGame() },
+      { label: 'Continue', disabled: !Save.hasProgress(), onSelect: go(1, 'WorldMap') },
+      { label: 'Options', onSelect: go(2, 'Options', { back: 'Title' }) },
+      { label: 'Route Review', onSelect: go(3, 'ReviewMenu') },
+      { label: 'Gallery', onSelect: go(4, 'Gallery') },
+      { label: "Jimothy's Seattle", disabled: !Save.hasProgress(), onSelect: go(5, 'Stats') },
+      { label: 'Credits', onSelect: go(6, 'Credits') },
+      // the launch page lives next to the game (…/jimothy/launch/); same tab, so no popup blocker
+      { label: 'Launch Page', onSelect: () => window.location.assign(new URL('launch/', window.location.href).href) },
+    ];
+    this.menu = new Menu(this, 96, 330, items, { gap: 38, fontSize: 28, width: 320 });
+    if (index > 0 && index < items.length && !items[index].disabled) this.menu.setIndex(index, true);
+  }
+
+  /** With a save, New Game asks first (cursor on No), so two quick presses can't wipe it. */
   private newGame(): void {
+    if (!Save.hasProgress()) {
+      this.startNewGame();
+      return;
+    }
+    this.menu?.destroy();
+    this.confirmText = uiText(this, 96, 392, 'Start over?\nYour progress will be erased.', { fontSize: 24, color: COLORS.paper, wordWrapWidth: 330 })
+      .setOrigin(0, 0.5).setDepth(5);
+    this.menu = new Menu(this, 96, 482, [
+      { label: 'No, keep playing', onSelect: () => this.mainMenu(0) },
+      { label: 'Yes, start over', onSelect: () => this.startNewGame() },
+    ], { gap: 46, fontSize: 28, width: 320 });
+    this.menu.onCancel = () => this.mainMenu(0);
+  }
+
+  private startNewGame(): void {
+    this.registry.remove(MENU_INDEX_KEY);
     Save.reset();
     this.registry.set(RUN_KEY, newRun(FIRST_LEVEL));
     this.scene.start('Intro');

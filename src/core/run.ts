@@ -7,8 +7,11 @@ export interface RunState {
   power: PowerState;
   levelId: string;
   geoducksFound: boolean[];
-  /** bossHp: a checkpoint taken halfway through a boss fight resumes it at that hp */
-  checkpoint: { levelId: string; x: number; y: number; bossHp?: number } | null;
+  /**
+   * bossHp: a checkpoint taken halfway through a boss fight resumes it at that hp.
+   * bossBeaten: taken when the boss goes down, so a later loss doesn't bring the boss back.
+   */
+  checkpoint: { levelId: string; x: number; y: number; bossHp?: number; bossBeaten?: boolean } | null;
   elapsedMs: number;
   /** Lattes collected since the level began (survives drain trips; shown on Level Clear). */
   lattesThisLevel: number;

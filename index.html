@@ -26,14 +26,14 @@
       body { display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-user-select: none; user-select: none; }
       #game { width: 100vw; height: 100vh; }
       #game canvas { display: block; image-rendering: auto; }
-      #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; color: #F4EFE6;
+      #rotate { position: fixed; inset: 0; display: none; flex-direction: column; gap: 8px; align-items: center; justify-content: center; color: #F4EFE6;
         background: #1F3A33; font: 600 22px/1.4 "Fredoka", "Baloo 2", "Nunito", "Trebuchet MS", sans-serif; text-align: center; z-index: 10; }
       @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
-    <div id="rotate">Rotate your phone 🦝<br /><small>Jimothy plays in landscape.</small></div>
+    <div id="rotate"><span>Rotate your phone 🦝</span><small>Jimothy plays in landscape.</small></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
