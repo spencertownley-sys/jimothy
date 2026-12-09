@@ -19,6 +19,10 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/** Waits (up to 10 s) until Jimothy is past x: distance, not a fixed time, so a slow machine still passes. */
+const movedPast = (page: Page, x: number) =>
+  page.waitForFunction((x1) => (window.__jimothy?.player()?.x ?? 0) > x1, x, { timeout: 10_000 });
+
 /** Presses one of the on-screen buttons the way a finger does: down, a short hold, up. */
 async function press(page: Page, sel: string, ms = 120, fx = 0.5, fy = 0.5) {
   const box = await page.locator(sel).boundingBox();
@@ -60,7 +64,12 @@ for (const phone of phones) {
       await waitScene(page, 'Game');
       await page.waitForTimeout(600);
       const start = await page.evaluate(() => window.__jimothy!.player()!);
-      await press(page, '.jt-dpad', 1500, 0.88, 0.5); // hold right
+      // hold right on the d-pad until he's run 150 px (waiting on distance, not time, for slow CI machines)
+      const pad = (await page.locator('.jt-dpad').boundingBox())!;
+      await page.mouse.move(pad.x + pad.width * 0.88, pad.y + pad.height * 0.5);
+      await page.mouse.down();
+      await movedPast(page, start.x + 150);
+      await page.mouse.up();
       const end = await page.evaluate(() => window.__jimothy!.player()!);
       expect(end.x).toBeGreaterThan(start.x + 150);
       expect(errors).toEqual([]);
@@ -100,7 +109,9 @@ test('a gamepad starts a game and runs Jimothy', async ({ page }) => {
   await waitScene(page, 'Game');
   await page.waitForTimeout(600);
   const start = await page.evaluate(() => window.__jimothy!.player()!);
-  await hold(15, 1500); // d-pad right
+  await page.evaluate(() => (window as unknown as { __pad: Set<number> }).__pad.add(15)); // hold d-pad right
+  await movedPast(page, start.x + 150);
+  await page.evaluate(() => (window as unknown as { __pad: Set<number> }).__pad.delete(15));
   const end = await page.evaluate(() => window.__jimothy!.player()!);
   expect(end.x).toBeGreaterThan(start.x + 150);
   // a desktop with a pad shows no on-screen buttons
