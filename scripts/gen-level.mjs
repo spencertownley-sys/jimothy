@@ -1469,7 +1469,7 @@ console.log('maps written: 5-1, 5-2');
   // the painted stage in the backdrop lines up with the stage ledge the DJ stands on
   c.prop('karaoke', 281, 11, { h: 8.6, w: 20.3, dx: 0.3, ...A });
   c.obj('arena', 254, 0, { w: 36, h: 12 });
-  c.prop('discoball', 268, 2, { h: 2, w: 2, ...A });
+  c.prop('discoball', 268, 4, { h: 2, w: 2, ...A });
   c.obj('qblock', 262, 8, { props: { item: 'geoduck:2', hidden: true } });
   // the stage is three high (jump up through it, or bounce off the bubble tea)
   tea(277, 'taro');

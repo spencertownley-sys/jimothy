@@ -8,7 +8,7 @@ import { keyFor, keyLabel, RESERVED_CODES, resolveKeymap } from '../core/input/k
 import { Save } from '../core/save/Save';
 import { ASSIST_SPEEDS } from '../core/save/SaveV1';
 import { Menu, type MenuItem } from '../ui/Menu';
-import { COLORS, smallSize, uiText } from '../ui/text';
+import { COLORS, uiText } from '../ui/text';
 import { editTouchLayout, wantsTouchControls } from '../ui/TouchControls';
 
 /** What Options was opened with, passed through so Back lands where the player came from. */
