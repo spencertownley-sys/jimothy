@@ -6,7 +6,7 @@ import { Save } from '../core/save/Save';
 import { TOTAL_GEODUCKS } from '../data/gallery';
 import { mapLevels } from '../levels/LevelDef';
 import { WORLDS } from '../levels/worlds';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { fmtRun } from './HUDScene';
 
 interface StatsData {
@@ -66,12 +66,13 @@ export class StatsScene extends Phaser.Scene {
       const full = here.every((l) => save.cleared.includes(l.id)) && ducks === here.length * 3;
       this.add.circle(x, y, 40, full ? 0x5e8c5a : 0x1c2426, full ? 1 : 0.6).setStrokeStyle(4, full ? 0xf2b35b : 0x3a3633);
       uiText(this, x, y, `${ducks}/${here.length * 3}`, { fontSize: 18, color: full ? COLORS.paper : COLORS.mist, display: false }).setOrigin(0.5);
-      uiText(this, x, y + 56, WORLDS[w]?.name ?? `World ${w}`, { fontSize: 14, color: COLORS.mist, display: false }).setOrigin(0.5);
+      // phones: bigger, and two-word names wrap so they stay under their own stamp
+      const label = uiText(this, x, y + 46, WORLDS[w]?.name ?? `World ${w}`, { fontSize: smallSize(14, 22), color: COLORS.mist, display: false, align: 'center', wordWrapWidth: gap - 8 }).setOrigin(0.5, 0);
       const split = save.speedrun.splits[`W${w}`];
-      if (save.options.speedrun && split !== undefined) uiText(this, x, y + 78, fmtRun(split), { fontSize: 14, color: COLORS.amber, display: false }).setOrigin(0.5);
+      if (save.options.speedrun && split !== undefined) uiText(this, x, label.y + label.height + 2, fmtRun(split), { fontSize: smallSize(14, 22), color: COLORS.amber, display: false }).setOrigin(0.5, 0);
     });
 
-    uiText(this, W / 2, H - 28, data?.ending ? 'any button: back to the title' : 'any button to go back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+    uiText(this, W / 2, H - 28, data?.ending ? 'any button: back to the title' : 'any button to go back', { fontSize: smallSize(16), color: COLORS.mist, display: false }).setOrigin(0.5);
     this.input_.reset();
   }
 
@@ -81,7 +82,7 @@ export class StatsScene extends Phaser.Scene {
     const pressed = this.input_.justPressed('a') || this.input_.justPressed('b') || this.input_.justPressed('start');
     if (pressed && this.shownMs > 400) {
       AudioManager.sfx('menu_back');
-      this.scene.start('Title');
+      this.scene.start('Title', { menu: true });
     }
   }
 }

@@ -8,7 +8,7 @@ import { keyFor, keyLabel, RESERVED_CODES, resolveKeymap } from '../core/input/k
 import { Save } from '../core/save/Save';
 import { ASSIST_SPEEDS } from '../core/save/SaveV1';
 import { Menu, type MenuItem } from '../ui/Menu';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { editTouchLayout, wantsTouchControls } from '../ui/TouchControls';
 
 /** What Options was opened with, passed through so Back lands where the player came from. */
@@ -105,8 +105,8 @@ export class ControlsScene extends Phaser.Scene {
     this.menu = new Menu(this, W / 2 - 370, 128, items, { gap, fontSize: 22, width: 740 });
     this.menu.onCancel = () => this.back();
     const intro = showKeys || showPad ? 'Choose an action, then press the key or button you want for it.' : 'Connect a keyboard or gamepad to change its keys and buttons.';
-    // bigger on a phone, where the canvas is scaled down to about 40%
-    this.prompt = uiText(this, W / 2, touch ? H - 60 : H - 46, intro, { fontSize: touch ? 26 : 20, color: COLORS.mist, display: false, align: 'center', wordWrapWidth: 820 }).setOrigin(0.5);
+    // bottom-anchored inside the panel's frame; bigger on a phone, where the canvas is scaled down to about 40%
+    this.prompt = uiText(this, W / 2, H - 45, intro, { fontSize: touch ? 26 : 20, color: COLORS.mist, display: false, align: 'center', wordWrapWidth: 820 }).setOrigin(0.5, 1);
     window.addEventListener('keydown', this.onKey, { capture: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', this.onKey, { capture: true }));
     this.input_.reset();

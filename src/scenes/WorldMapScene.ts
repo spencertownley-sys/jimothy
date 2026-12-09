@@ -10,7 +10,8 @@ import { STORIES } from '../data/stories';
 import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
 import { levelMissing, NEEDS_CONNECTION } from '../levels/LevelLoader';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
+import { wantsTouchControls } from '../ui/TouchControls';
 import { loadingBar } from '../ui/loadingBar';
 
 /** The secret stop past the ferry, and what it takes to open it. */
@@ -129,13 +130,16 @@ export class WorldMapScene extends Phaser.Scene {
     this.cursor = this.add.image(0, 0, 'jimothy', 'small_idle').setOrigin(0.5, 1).setDepth(5);
     this.tweens.add({ targets: this.cursor, y: '-=6', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
-    const cardBg = this.add.rectangle(W / 2, H - 80, 700, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
+    // the stop card sits high enough that the hint line fits underneath it
+    const cardY = H - 100;
+    const cardBg = this.add.rectangle(W / 2, cardY, 700, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
     void cardBg;
-    const name = uiText(this, W / 2 - 320, H - 112, '', { fontSize: 30, color: COLORS.amber }).setOrigin(0, 0.5);
-    const info = uiText(this, W / 2 - 320, H - 66, '', { fontSize: 20, color: COLORS.paper, display: false }).setOrigin(0, 0.5);
-    const ducks = [0, 1, 2].map((i) => this.add.image(W / 2 + 200 + i * 56, H - 80, 'items', 'geoduck').setScale(0.9));
+    const name = uiText(this, W / 2 - 320, cardY - 32, '', { fontSize: 30, color: COLORS.amber }).setOrigin(0, 0.5);
+    const info = uiText(this, W / 2 - 320, cardY + 14, '', { fontSize: 20, color: COLORS.paper, display: false }).setOrigin(0, 0.5);
+    const ducks = [0, 1, 2].map((i) => this.add.image(W / 2 + 200 + i * 56, cardY, 'items', 'geoduck').setScale(0.9));
     this.card = { name, info, ducks };
-    uiText(this, W / 2, H - 16, '◀ ▶ choose   ·   A / START enter   ·   B back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+    const hint = wantsTouchControls() ? '◀ ▶ or tap a stop   ·   A enter   ·   B back' : '◀ ▶ choose   ·   A / START enter   ·   B back';
+    uiText(this, W / 2, H - 3, hint, { fontSize: smallSize(16), color: COLORS.mist, display: false }).setOrigin(0.5, 1);
     this.placeCursor();
     const from = data?.from ? this.levels.find((l) => l.id === data.from) : undefined;
     if (from?.map && from !== this.levels[this.index]) this.rideBus(from.map, this.levels[this.index].map!);
@@ -172,12 +176,16 @@ export class WorldMapScene extends Phaser.Scene {
   private stamp(name: string): void {
     const x = CONFIG.WIDTH - 130;
     const y = 120;
+    // a paper disc behind the ink, so the stamp reads over busy night art
+    const disc = this.add.circle(x, y, 74, 0xf4efe6, 0.85);
     const ring = this.add.circle(x, y, 74).setStrokeStyle(6, 0xff6f61, 0.9);
     const inner = this.add.circle(x, y, 62).setStrokeStyle(2, 0xff6f61, 0.9);
-    const t1 = uiText(this, x, y - 16, name, { fontSize: name.length > 10 ? 15 : 19, color: COLORS.coral, stroke: false }).setOrigin(0.5);
+    const t1 = uiText(this, x, y - 16, name, { fontSize: 19, color: COLORS.coral, stroke: false }).setOrigin(0.5);
+    // the name shrinks until it fits inside the inner ring (124 px across, a little less off-centre)
+    for (let size = 18; t1.width > 104 && size >= 11; size--) t1.setFontSize(size);
     const t2 = uiText(this, x, y + 12, 'ALL GEODUCKS', { fontSize: 14, color: COLORS.coral, stroke: false, display: false }).setOrigin(0.5);
-    const stamp = this.add.container(0, 0, [ring, inner, t1, t2]);
-    for (const o of [ring, inner, t1, t2]) o.setPosition(o.x - x, o.y - y);
+    const stamp = this.add.container(0, 0, [disc, ring, inner, t1, t2]);
+    for (const o of [disc, ring, inner, t1, t2]) o.setPosition(o.x - x, o.y - y);
     stamp.setPosition(x, y).setAngle(-12).setDepth(4);
   }
 
@@ -271,7 +279,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.input_.justPressed('right')) this.moveTo(this.index + 1);
     else if (this.input_.justPressed('left')) this.moveTo(this.index - 1);
     else if (this.input_.justPressed('a') || this.input_.justPressed('start')) this.enter();
-    else if (this.input_.justPressed('b')) this.scene.start('Title');
+    else if (this.input_.justPressed('b')) this.scene.start('Title', { menu: true });
     void FIRST_LEVEL;
   }
 }

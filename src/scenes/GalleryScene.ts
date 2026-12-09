@@ -4,7 +4,8 @@ import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
 import { Save } from '../core/save/Save';
 import { GALLERY, TOTAL_GEODUCKS } from '../data/gallery';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
+import { wantsTouchControls } from '../ui/TouchControls';
 
 const COLS = 4;
 const CW = 216;
@@ -59,11 +60,11 @@ export class GalleryScene extends Phaser.Scene {
         const img = this.add.image(x, y, key);
         img.setScale(Math.max(CW / img.width, CH / img.height));
         img.setCrop((img.width - CW / img.scale) / 2, (img.height - CH / img.scale) / 2, CW / img.scale, CH / img.scale);
-        uiText(this, x - CW / 2 + 10, y + CH / 2 - 16, c.title, { fontSize: 16 }).setOrigin(0, 0.5);
+        uiText(this, x - CW / 2 + 10, y + CH / 2 - 16, c.title, { fontSize: smallSize(16, 20) }).setOrigin(0, 0.5);
       } else {
         this.add.rectangle(x, y, CW, CH, 0x1c2426, 0.92);
         uiText(this, x, y - 10, '?', { fontSize: 44, color: '#5b5753' }).setOrigin(0.5);
-        uiText(this, x, y + 34, `${c.need} geoduck${c.need > 1 ? 's' : ''}`, { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+        uiText(this, x, y + 34, `${c.need} geoduck${c.need > 1 ? 's' : ''}`, { fontSize: smallSize(16, 24), color: COLORS.mist, display: false }).setOrigin(0.5);
       }
       const frame = this.add.rectangle(x, y, CW, CH).setStrokeStyle(4, unlocked ? 0x8a6a40 : 0x3a3633).setInteractive({ useHandCursor: unlocked });
       frame.on('pointerdown', () => {
@@ -73,7 +74,8 @@ export class GalleryScene extends Phaser.Scene {
       });
       this.frames.push(frame);
     });
-    uiText(this, W / 2, H - 22, '◀ ▶ ▲ ▼ choose   ·   A / START look   ·   B back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+    const hint = wantsTouchControls() ? 'tap a card or use the d-pad   ·   A look   ·   B back' : '◀ ▶ ▲ ▼ choose   ·   A / START look   ·   B back';
+    uiText(this, W / 2, H - 3, hint, { fontSize: smallSize(16), color: COLORS.mist, display: false }).setOrigin(0.5, 1);
     this.select(0);
     this.input_.reset();
   }
@@ -97,13 +99,14 @@ export class GalleryScene extends Phaser.Scene {
     const W = CONFIG.WIDTH;
     const H = CONFIG.HEIGHT;
     const c = GALLERY[i];
-    const shade = this.add.rectangle(W / 2, H / 2, W, H, 0x0d1a17, 0.94).setInteractive();
+    // opaque, so the grid's title and hint don't show through behind the painting
+    const shade = this.add.rectangle(W / 2, H / 2, W, H, 0x0d1a17, 1).setInteractive();
     shade.on('pointerdown', () => this.close());
     const img = this.add.image(W / 2, 300, `story:${c.image}`);
     img.setScale(Math.min(940 / img.width, 520 / img.height));
     const title = uiText(this, W / 2, 594, c.title, { fontSize: 30, color: COLORS.amber }).setOrigin(0.5);
     const lore = uiText(this, W / 2, 646, c.lore, { fontSize: 19, display: false, align: 'center', wordWrapWidth: 900 }).setOrigin(0.5);
-    const hint = uiText(this, W / 2, H - 14, '◀ ▶ flip   ·   B close', { fontSize: 14, color: COLORS.mist, display: false }).setOrigin(0.5);
+    const hint = uiText(this, W / 2, H - 3, wantsTouchControls() ? '◀ ▶ flip   ·   B or tap to close' : '◀ ▶ flip   ·   B close', { fontSize: smallSize(14), color: COLORS.mist, display: false }).setOrigin(0.5, 1);
     this.viewer = this.add.container(0, 0, [shade, img, title, lore, hint]).setDepth(10).setAlpha(0);
     this.tweens.add({ targets: this.viewer, alpha: 1, duration: 160 });
     this.viewing = i;
@@ -146,6 +149,6 @@ export class GalleryScene extends Phaser.Scene {
       this.select(i);
     }
     if (inp.justPressed('a') || inp.justPressed('start')) this.open(this.index);
-    else if (inp.justPressed('b')) this.scene.start('Title');
+    else if (inp.justPressed('b')) this.scene.start('Title', { menu: true });
   }
 }

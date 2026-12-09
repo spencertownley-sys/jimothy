@@ -2,14 +2,14 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 
 const CREDITS = [
   'JIMOTHY: A Seattle Story',
   '',
-  'Design, art direction & words — Spencer Townley',
-  'Concept art — Higgsfield (nano_banana_pro)',
-  'Engine — Phaser 3 · Built with Claude Code',
+  'Design, art direction & words: Spencer Townley',
+  'Concept art: Higgsfield',
+  'Engine: Phaser 3 · Built with Claude Code',
   '',
   'MUSIC (Epidemic Sound)',
   '"Pearl City Beach" · "Staycation" — Paper Twins',
@@ -30,10 +30,10 @@ const CREDITS = [
   '"Brother John\'s Farewell" — Brightarm Orchestra',
   '"Catch Up" — Falcon Dives',
   '"When You Move" — Stonekeepers',
-  'Sound effects — Epidemic Sound',
+  'Sound effects: Epidemic Sound',
   '',
   'Jimothy is a real, wild raccoon. Please admire from a distance.',
-  'Wildlife tip: if you see him, leave him be — WDFW says so too.',
+  'Wildlife tip: if you see him, leave him be. WDFW says so too.',
   '',
   'Unofficial fan game. Not affiliated with any person, business,',
   'or the City of Seattle. No real brands depicted.',
@@ -73,7 +73,12 @@ export class CreditsScene extends Phaser.Scene {
     if (data?.ending) AudioManager.music('credits');
     this.roll = uiText(this, W / 2, H + 20, CREDITS.join('\n'), { fontSize: 24, align: 'center', display: false }).setOrigin(0.5, 0).setLineSpacing(10);
     this.finale = uiText(this, W / 2, H / 2, 'Praise Jimothy.', { fontSize: 56, color: COLORS.amber }).setOrigin(0.5).setAlpha(0);
-    uiText(this, W / 2, H - 28, 'any button to skip', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5).setAlpha(0.8);
+    // the roll is clipped above this strip, so it never runs through the hint
+    const clip = this.make.graphics({}, false).fillStyle(0xffffff).fillRect(0, 0, W, H - 56);
+    this.roll.setMask(clip.createGeometryMask());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => clip.destroy());
+    this.add.rectangle(W / 2, H - 28, W, 56, 0x0d1a17, 0.6);
+    uiText(this, W / 2, H - 28, 'any button to skip', { fontSize: smallSize(16), color: COLORS.mist, display: false }).setOrigin(0.5).setAlpha(0.8);
     this.input_.reset();
   }
 
@@ -104,6 +109,6 @@ export class CreditsScene extends Phaser.Scene {
   /** After the ending the save's whole story is told on the stats card; from the menu, back to the title. */
   private next(): void {
     if (this.ending) this.scene.start('Stats', { ending: true });
-    else this.scene.start('Title');
+    else this.scene.start('Title', { menu: true });
   }
 }

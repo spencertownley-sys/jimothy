@@ -25,11 +25,16 @@ export class Menu {
   private container: Phaser.GameObjects.Container;
   onCancel?: () => void;
   private pointerIndex = -1;
+  /** rows shown at once (a long list scrolls to keep the cursor in view); 0 shows them all */
+  private rows: number;
+  private top = 0;
+  private arrows: Phaser.GameObjects.Text[] = [];
 
-  constructor(scene: Phaser.Scene, x: number, y: number, items: MenuItem[], opts: { gap?: number; fontSize?: number; width?: number } = {}) {
+  constructor(scene: Phaser.Scene, x: number, y: number, items: MenuItem[], opts: { gap?: number; fontSize?: number; width?: number; rows?: number } = {}) {
     this.scene = scene;
     this.items = items;
     this.gap = opts.gap ?? 48;
+    this.rows = opts.rows && opts.rows < items.length ? opts.rows : 0;
     const fontSize = opts.fontSize ?? 30;
     const width = opts.width ?? 420;
     this.container = scene.add.container(0, 0);
@@ -51,19 +56,48 @@ export class Menu {
     this.underline = scene.add.rectangle(x, y + 18, 60, 4, COLORS.amberHex).setOrigin(0, 0.5);
     this.container.add(this.underline);
     this.container.setDepth(5);
-    this.setIndex(0);
+    if (this.rows) {
+      // ▲ / ▼ at the right edge when there is more of the list above or below
+      const ax = x + width + 24;
+      this.arrows = [y, y + (this.rows - 1) * this.gap].map((ay, k) =>
+        uiText(scene, ax, ay, k ? '▼' : '▲', { fontSize: 20, color: COLORS.amber }).setOrigin(0.5).setDepth(5));
+    }
+    // index starts "nowhere" so the first item gets its colour and full-width underline right away
+    this.index = -1;
+    this.setIndex(0, true);
   }
 
   setDepth(d: number): void {
     this.container.setDepth(d);
+    this.arrows.forEach((a) => a.setDepth(d));
   }
 
-  setIndex(i: number): void {
-    if (i === this.index && this.underline.width > 0) return;
+  /** Move the cursor to item i; `instant` places the underline without the slide. */
+  setIndex(i: number, instant = false): void {
+    if (i === this.index) return;
     this.index = i;
     const t = this.texts[i];
-    this.scene.tweens.add({ targets: this.underline, x: t.x, y: t.y + 18, width: t.width, duration: 120, ease: 'Back.out' });
+    this.scroll();
+    this.scene.tweens.killTweensOf(this.underline);
+    if (instant) this.underline.setPosition(t.x, t.y + 18).width = t.width;
+    else this.scene.tweens.add({ targets: this.underline, x: t.x, y: t.y + 18, width: t.width, duration: 120, ease: 'Back.out' });
     this.texts.forEach((txt, j) => txt.setColor(j === i ? COLORS.amber : this.items[j].disabled ? '#8e8a86' : COLORS.paper));
+  }
+
+  /** For a list longer than `rows`: shift it so the cursor row is in view and hide the rest. */
+  private scroll(): void {
+    if (!this.rows) return;
+    const n = this.items.length;
+    this.top = Phaser.Math.Clamp(this.top, this.index - this.rows + 1, this.index);
+    this.top = Phaser.Math.Clamp(this.top, 0, n - this.rows);
+    this.container.y = -this.top * this.gap;
+    this.texts.forEach((t, j) => {
+      const shown = j >= this.top && j < this.top + this.rows;
+      t.setVisible(shown);
+      this.values[j].setVisible(shown);
+    });
+    this.arrows[0].setVisible(this.top > 0);
+    this.arrows[1].setVisible(this.top + this.rows < n);
   }
 
   refresh(): void {
@@ -112,6 +146,7 @@ export class Menu {
   }
 
   destroy(): void {
+    this.arrows.forEach((a) => a.destroy());
     this.container.destroy(true);
   }
 }

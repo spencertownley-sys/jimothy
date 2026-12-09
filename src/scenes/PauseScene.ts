@@ -4,7 +4,7 @@ import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
 import { RUN_KEY, type RunState } from '../core/run';
 import { Menu } from '../ui/Menu';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { controlsLine } from '../ui/controlLabels';
 
 export class PauseScene extends Phaser.Scene {
@@ -24,7 +24,7 @@ export class PauseScene extends Phaser.Scene {
     this.add.rectangle(W / 2, H / 2, 560, 420, 0xf4efe6, 1).setStrokeStyle(6, 0x8a6a40);
     uiText(this, W / 2, H / 2 - 160, 'PAUSED', { fontSize: 40, color: COLORS.ink, stroke: false }).setOrigin(0.5);
     // the player's own keys or buttons, wrapped to stay inside the card
-    uiText(this, W / 2, H / 2 + 168, controlsLine(), { fontSize: 16, color: COLORS.ink, display: false, stroke: false, align: 'center', wordWrapWidth: 520 }).setOrigin(0.5);
+    uiText(this, W / 2, H / 2 + 172, controlsLine(), { fontSize: smallSize(16, 22), color: COLORS.ink, display: false, stroke: false, align: 'center', wordWrapWidth: 520 }).setOrigin(0.5);
     this.menu = new Menu(this, W / 2 - 180, H / 2 - 80, [
       { label: 'Resume', onSelect: () => this.resume() },
       { label: 'Restart level', onSelect: () => this.restart() },

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { wantsTouchControls } from './TouchControls';
 
 export const FONT_DISPLAY = '"Fredoka", "Baloo 2", "Nunito", "Trebuchet MS", "Segoe UI", sans-serif';
 export const FONT_BODY = '"Nunito", "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif';
@@ -14,6 +15,14 @@ export const COLORS = {
   paperHex: 0xf4efe6,
   amberHex: 0xf2b35b,
 };
+
+/**
+ * Size for small print (footer hints, labels). On a phone the 1280×720 game is drawn at about 0.4×
+ * between the touch panels, so anything under ~26 px there shrinks to an unreadable 6 px.
+ */
+export function smallSize(size: number, touchMin = 26): number {
+  return wantsTouchControls() ? Math.max(size, touchMin) : size;
+}
 
 interface TextOpts {
   fontSize?: number;

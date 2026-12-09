@@ -46,7 +46,7 @@ if (w1Art.size === 0) throw new Error('sw: found no World 1 images in src/levels
 const boot = (f) =>
   w1Story.has(f) || w1Art.has(f) ||
   f === 'index.html' || f === 'manifest.webmanifest' || f.startsWith('icons/') || /^assets\/[^/]+\.(js|css)$/.test(f) ||
-  f.startsWith('assets/atlases/') || /^assets\/audio\/sfx_/.test(f) || f.startsWith('assets/ui/') ||
+  f.startsWith('assets/atlases/') || /^assets\/audio\/sfx_/.test(f) || f.startsWith('assets/ui/') || f.startsWith('assets/fonts/') ||
   /^assets\/(tilesets\/ballard|backgrounds\/(bg_ballard_|title_|worldmap|map_ballard))/.test(f) || /^assets\/maps\/1-/.test(f);
 const BOOT = ['./', ...files.filter(boot)];
 const FULL = files.filter((f) => !boot(f));

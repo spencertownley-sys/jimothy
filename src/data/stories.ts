@@ -8,6 +8,11 @@ export interface StoryBeat {
   /** from/to scale and the point the camera drifts toward (0..1 of the panel) */
   zoom: [number, number];
   focus: { x: number; y: number };
+  /**
+   * Draw the painting whole in a framed window above the caption band instead of filling the
+   * screen, for a panel whose subject stands at the very bottom (the band would cover him).
+   */
+  panel?: boolean;
   sfx?: { name: string; at: number }[];
   holdMs: number;
 }
@@ -288,8 +293,10 @@ export const STORIES: Record<string, Story> = {
       {
         image: 'story:bridge',
         caption: 'Under the bridge, the crate sat on a ledge way, way up.\nThe crows had opinions about visitors.',
-        zoom: [1.0, 1.16],
-        focus: { x: 0.5, y: 0.3 },
+        // Jimothy stands at the very bottom of this painting: framed above the caption so he shows
+        panel: true,
+        zoom: [1.0, 1.08],
+        focus: { x: 0.5, y: 0.5 },
         holdMs: 5800,
       },
     ],
