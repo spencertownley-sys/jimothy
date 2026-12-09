@@ -27,6 +27,8 @@ export class IntroScene extends Phaser.Scene {
   private elapsed = 0;
   private input_ = getInput().state;
   private image?: Phaser.GameObjects.Image;
+  /** the frame around a `panel` beat's painting */
+  private frame?: Phaser.GameObjects.Rectangle;
   private caption!: Phaser.GameObjects.Text;
   private typed = 0;
   private fullText = '';
@@ -96,20 +98,34 @@ export class IntroScene extends Phaser.Scene {
     const H = CONFIG.HEIGHT;
     const prev = this.image;
     if (prev) this.tweens.add({ targets: prev, alpha: 0, duration: FADE_MS, onComplete: () => prev.destroy() });
+    const prevFrame = this.frame;
+    if (prevFrame) this.tweens.add({ targets: prevFrame, alpha: 0, duration: FADE_MS, onComplete: () => prevFrame.destroy() });
+    this.frame = undefined;
 
     const key = this.textures.exists(beat.image) ? beat.image : 'bg:title';
-    const img = this.add.image(W / 2, H / 2, key).setAlpha(0).setDepth(1 + this.index);
-    const cover = Math.max(W / img.width, H / img.height);
+    // the window the painting fills: the whole screen, or a 16:9 frame above the caption band
+    // (kept clear of the skip hint in the top-right corner)
+    const ph = 500;
+    const win = beat.panel ? { w: Math.round((ph * 16) / 9), h: ph, cx: W / 2, cy: (H - 156) / 2 } : { w: W, h: H, cx: W / 2, cy: H / 2 };
+    const img = this.add.image(win.cx, win.cy, key).setAlpha(0).setDepth(1 + this.index);
+    const cover = Math.max(win.w / img.width, win.h / img.height);
     const [z0, z1] = beat.zoom;
     // Ken Burns: scale and drift toward the beat's focus point over the hold time
     const drift = (z: number): { x: number; y: number } => {
-      const extraW = img.width * cover * z - W;
-      const extraH = img.height * cover * z - H;
-      return { x: W / 2 + extraW * (0.5 - beat.focus.x), y: H / 2 + extraH * (0.5 - beat.focus.y) };
+      const extraW = img.width * cover * z - win.w;
+      const extraH = img.height * cover * z - win.h;
+      return { x: win.cx + extraW * (0.5 - beat.focus.x), y: win.cy + extraH * (0.5 - beat.focus.y) };
     };
     const start = drift(z0);
     const end = drift(z1);
     img.setScale(cover * z0).setPosition(start.x, start.y);
+    if (beat.panel) {
+      const clip = this.make.graphics({}, false).fillStyle(0xffffff).fillRect(win.cx - win.w / 2, win.cy - win.h / 2, win.w, win.h);
+      img.setMask(clip.createGeometryMask());
+      img.once(Phaser.GameObjects.Events.DESTROY, () => clip.destroy());
+      this.frame = this.add.rectangle(win.cx, win.cy, win.w, win.h).setStrokeStyle(4, 0x8a6a40).setDepth(1 + this.index).setAlpha(0);
+      this.tweens.add({ targets: this.frame, alpha: 1, duration: FADE_MS });
+    }
     this.tweens.add({ targets: img, alpha: 1, duration: FADE_MS });
     this.tweens.add({ targets: img, scale: cover * z1, x: end.x, y: end.y, duration: beat.holdMs + FADE_MS, ease: 'Sine.inOut' });
     this.image = img;

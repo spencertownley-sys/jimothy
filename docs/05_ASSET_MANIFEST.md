@@ -47,6 +47,7 @@ Status key: ✅ concept done (in `art/`) · 🔧 needs production cut/animation 
 
 ## D. Fonts (OFL)
 Display: Baloo 2 or Fredoka · Body: Nunito · Numerals: same as display.
+Shipped: Fredoka and Nunito, bold, Latin subset, as woff2 in `public/assets/fonts/` with their OFL licence files (from the Fontsource packages). BootScene loads them before the title draws any text.
 
 ## E. Store/marketing (v2)
 App icon 1024², landscape screenshots ×5 per platform (one per world), 15-s trailer (Higgsfield video from key art), privacy label "no data collected".

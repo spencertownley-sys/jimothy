@@ -8,7 +8,7 @@ import { keyFor, keyLabel, RESERVED_CODES, resolveKeymap } from '../core/input/k
 import { Save } from '../core/save/Save';
 import { ASSIST_SPEEDS } from '../core/save/SaveV1';
 import { Menu, type MenuItem } from '../ui/Menu';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { editTouchLayout, wantsTouchControls } from '../ui/TouchControls';
 
 /** What Options was opened with, passed through so Back lands where the player came from. */
@@ -96,7 +96,8 @@ export class ControlsScene extends Phaser.Scene {
     const gap = items.length > 14 ? 33 : 36;
     this.menu = new Menu(this, W / 2 - 370, 128, items, { gap, fontSize: 22, width: 740 });
     this.menu.onCancel = () => this.back();
-    this.prompt = uiText(this, W / 2, H - 46, 'Choose an action, then press the key or button you want for it.', { fontSize: 18, color: COLORS.mist, display: false }).setOrigin(0.5);
+    // bottom-anchored inside the panel's frame, so the bigger phone size doesn't cross it
+    this.prompt = uiText(this, W / 2, H - 45, 'Choose an action, then press the key or button you want for it.', { fontSize: smallSize(18), color: COLORS.mist, display: false }).setOrigin(0.5, 1);
     window.addEventListener('keydown', this.onKey, { capture: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', this.onKey, { capture: true }));
     this.input_.reset();

@@ -67,6 +67,7 @@ export class OptionsScene extends Phaser.Scene {
       this.scene.launch('Pause', { levelId: this.data_.levelId });
       return;
     }
-    this.scene.start(this.data_.back);
+    // back to the title menu itself, not its PRESS START screen
+    this.scene.start(this.data_.back, { menu: true });
   }
 }

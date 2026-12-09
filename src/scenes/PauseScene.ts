@@ -4,7 +4,7 @@ import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
 import { RUN_KEY, type RunState } from '../core/run';
 import { Menu } from '../ui/Menu';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { wantsTouchControls } from '../ui/TouchControls';
 
 export class PauseScene extends Phaser.Scene {
@@ -26,7 +26,7 @@ export class PauseScene extends Phaser.Scene {
     const controls = wantsTouchControls()
       ? 'd-pad move · ↓ crouch · paw button or d-pad ↑ jump · A throw · B sprint'
       : '← → move · ↓ crouch · ↑ jump · A throw · S sprint · Space pause';
-    uiText(this, W / 2, H / 2 + 170, controls, { fontSize: 16, color: COLORS.ink, display: false, stroke: false }).setOrigin(0.5);
+    uiText(this, W / 2, H / 2 + 172, controls, { fontSize: smallSize(16, 22), color: COLORS.ink, display: false, stroke: false, align: 'center', wordWrapWidth: 520 }).setOrigin(0.5);
     this.menu = new Menu(this, W / 2 - 180, H / 2 - 80, [
       { label: 'Resume', onSelect: () => this.resume() },
       { label: 'Restart level', onSelect: () => this.restart() },

@@ -49,7 +49,8 @@ export class LevelClearScene extends Phaser.Scene {
       targets: ticket, x: W / 2, duration: 600, ease: 'Back.out',
       onComplete: () => {
         AudioManager.sfx('ticket');
-        const hole = this.add.circle(240, -100, 22, 0x1f3a33);
+        // bottom-right corner, clear of the stats (the Time line's Local/Tourist runs to the right edge)
+        const hole = this.add.circle(250, 105, 22, 0x1f3a33);
         ticket.add(hole);
         this.cameras.main.shake(120, 0.004);
         this.tickStats(stats);
