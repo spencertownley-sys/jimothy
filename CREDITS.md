@@ -25,13 +25,25 @@
   - End credits
   - Secret level, Capitol Hill After Dark
   - Crow DJ fight (and the secret postcard)
-- Sound effects — Epidemic Sound library (jump, latte, stomp, power-up, hurt, block, brick, death,
-  fanfare, seagull, drain, 1-up, geoduck, checkpoint bell, cone boing, menu clicks, chainsaw,
-  truck, goose honk, splash, Freeze ice pulse, scooter horn, pig oink, crow caw, elevator bell,
-  salmon whoosh, fountain geyser, troll slam, car-husk crunch, wind gust, ship's horn, record scratch, bass drop); anything else
-  is synthesized in `src/core/audio/AudioManager.ts`
-- Licence check before a public release: confirm the Epidemic Sound plan covers use inside a
-  distributed game, not only in videos / social content.
+- Sound effects: free public-domain (CC0) recordings from OpenGameArt.org, no attribution required, credited anyway:
+  - https://opengameart.org/content/100-cc0-sfx: boing, bump, checkpoint, ding, slam, splash, stomp
+  - https://opengameart.org/content/100-cc0-sfx-2: brick, whoosh
+  - https://opengameart.org/content/25-cc0-bang-firework-sfx: geyser
+  - https://opengameart.org/content/40-cc0-water-splash-slime-sfx: drain
+  - https://opengameart.org/content/50-cc0-retro-synth-sfx: latte
+  - https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc (Kenney): die, jump
+  - https://opengameart.org/content/80-cc0-rpg-sfx: hurt
+  - https://opengameart.org/content/85-short-music-jingles (Kenney): clear, geoduck, oneup
+  - https://opengameart.org/content/bicycle-horn: horn
+  - https://opengameart.org/content/crow-caw: caw
+  - https://opengameart.org/content/foghorn-kinda-gross: shiphorn
+  - https://opengameart.org/content/interface-sounds (Kenney): menu_move, menu_select
+  - https://opengameart.org/content/power-up-sound-effects: grow
+  - https://opengameart.org/content/sci-fi-sounds (Kenney): crunch, freeze
+  - https://opengameart.org/content/short-wind-sound: gust
+  - https://opengameart.org/content/solo-seagull-sound-effects: squawk
+  - Made from scratch in code for Jimothy: chainsaw, honk, oink, scratch, truck, wub
+  - Clips are trimmed and level-matched; anything not loaded yet is synthesized in `src/core/audio/AudioManager.ts`
 
 Jimothy is a real, wild raccoon. Please admire from a distance.
 This is an unofficial fan game, not affiliated with any person, business, or the City of Seattle. No real trademarks are depicted.

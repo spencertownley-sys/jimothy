@@ -94,7 +94,7 @@ const TRACKS: Record<string, Track> = {
 const A3 = 220;
 const noteHz = (semi: number): number => A3 * Math.pow(2, semi / 12);
 
-// Recorded audio (original music; Epidemic Sound effects; see CREDITS.md). Anything missing or not yet decoded falls
+// Recorded audio (original music; free CC0 sound effects; see CREDITS.md). Anything missing or not yet decoded falls
 // back to the synth recipes above, so a slow network never means a silent game.
 const SAMPLE_SFX: Record<string, { file: string; gain: number }> = {
   jump: { file: 'sfx_jump', gain: 0.45 },

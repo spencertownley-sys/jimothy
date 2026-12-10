@@ -106,8 +106,8 @@ the World 1 generations in `art/higgsfield`, listed with their job ids in that f
 `npm run gen:art` rebuilds everything from those images; swapping art is a file replace there
 followed by `npm run gen:art && npm run pack:atlases`. Decor is placed as `prop` objects in the
 map so each sprite keeps its painted shape instead of being chopped into tiles. Each sprite is a
-single pose for now (no frame-by-frame animation yet). Music and sound effects are Epidemic Sound recordings in `public/assets/audio/` (see
-`CREDITS.md`), fetched at boot and decoded on the first tap or key press; the synthesized sounds
+single pose for now (no frame-by-frame animation yet). Music (original, composed for the game) and sound effects (free CC0 recordings, plus a few made
+in code) live in `public/assets/audio/` (see `CREDITS.md`), fetched at boot and decoded on the first tap or key press; the synthesized sounds
 in `AudioManager` remain as a fallback for anything not loaded yet.
 
 Deviation from the spec worth knowing: `JUMP_HOLD_GRAVITY_SCALE` is 0.6 (spec says 0.45) because
@@ -124,6 +124,5 @@ Build and deployment → Source: **GitHub Actions**.
 CI (`.github/workflows/ci.yml`) runs lint, tests and a build on every push and pull request and
 uploads `dist/` as an artifact.
 
-Before promoting it widely, confirm the Epidemic Sound plan covers music in a distributed game
-(see `CREDITS.md`); if not, delete the `.mp3` files in `public/assets/audio/` and the game falls
-back to its synthesized music and sound effects.
+If any recording ever has to come out, delete its `.mp3` in `public/assets/audio/` and the game
+falls back to its synthesized music and sound effects.
