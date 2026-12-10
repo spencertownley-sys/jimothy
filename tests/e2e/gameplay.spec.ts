@@ -87,7 +87,11 @@ test('boss fights say how to win under the banner, and the line changes with the
   // the boss card says it big first, then it moves under the banner for the rest of the fight
   await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Game'));
   await expect.poll(() => inGame<string>(page, "return gs.children.list.filter((o) => o.type === 'Text' && o.depth === 61).map((o) => o.text).join('|')")).toContain('stomp');
-  await expect.poll(hudTip, { timeout: 8_000 }).toMatch(/charge.*stomp/i);
+  // the card hands over after 3.2 s of game time, which runs slower than wall-clock on CI: wait on the game clock
+  await expect
+    .poll(() => inGame<boolean>(page, 'return gs.arena.tipFromMs > 0 && gs.timeMs >= gs.arena.tipFromMs'), { timeout: 30_000 })
+    .toBe(true);
+  await expect.poll(hudTip).toMatch(/charge.*stomp/i);
   const first = await hudTip();
   await inGame(page, 'const b = gs.arena.boss; b.mode = "stun"; b.onStomp(gs.enemyContext(0)); b.mode = "stun"; b.onStomp(gs.enemyContext(0));');
   await expect.poll(hudTip).not.toBe(first);
