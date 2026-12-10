@@ -29,10 +29,16 @@ test('Enter on a Pause item chooses it instead of resuming', async ({ page }) =>
   await page.waitForTimeout(1000);
   await page.keyboard.press('Space');
   await waitScene(page, 'Pause');
-  await page.waitForTimeout(300);
-  for (let i = 0; i < 4; i++) {
+  const pauseIndex = (n: number) =>
+    page.waitForFunction(
+      (i) => (window.__jimothy!.game.scene.getScene('Pause') as unknown as { menu: { index: number } }).menu.index === i,
+      n,
+      { timeout: 5_000 },
+    );
+  await pauseIndex(0);
+  for (let i = 1; i <= 4; i++) {
     await page.keyboard.press('ArrowDown'); // to World Map
-    await page.waitForTimeout(100);
+    await pauseIndex(i); // CI runs slower than wall-clock: wait for each step to land
   }
   await page.keyboard.press('Enter');
   await waitScene(page, 'WorldMap', 10_000);

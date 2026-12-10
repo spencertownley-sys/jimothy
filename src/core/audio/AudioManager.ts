@@ -147,15 +147,15 @@ const EAGER_MUSIC = ['title'];
 
 const MUSIC_FILES: Record<string, MusicFile> = {
   title: { file: 'title', gain: 0.5 }, // "Pearl City Beach" – Paper Twins
-  ballard: { file: 'ballard', gain: 0.42 }, // "Feel So Right" – Dag Anderson
-  flannel: { file: 'flannel', gain: 0.4 }, // "Wild in Seattle" – Rockin' For Decades
+  ballard: { file: 'ballard', gain: 0.42 }, // original: World 1 Ballard
+  flannel: { file: 'flannel', gain: 0.4 }, // original: Flannel power-up
   drain: { file: 'ballard', gain: 0.38, lowpass: 650, rate: 0.94 },
-  dusk: { file: 'dusk', gain: 0.42 }, // "Staycation" – Paper Twins
-  goose: { file: 'goose', gain: 0.4 }, // "Gotta Catch That Unicorn" – Josef Bel Habib
-  market: { file: 'market', gain: 0.45 }, // "Back in a Jiffy" – Nocturnal Spirits
+  dusk: { file: 'dusk', gain: 0.42 }, // original: 1-3 Golden Gardens at dusk
+  goose: { file: 'goose', gain: 0.4 }, // original: Canada Goose fight
+  market: { file: 'market', gain: 0.45 }, // original: World 2 Pike Place
   alley: { file: 'alley', gain: 0.45 }, // "Tomorrow I'll Be Gone" – Franz Gordon
-  chase: { file: 'chase', gain: 0.42 }, // "Late for an Appointment" – Stationary Sign
-  needle: { file: 'needle', gain: 0.42 }, // "Break the Fast" – Vision Heat
+  chase: { file: 'chase', gain: 0.42 }, // original: 2-3 seagull chase
+  needle: { file: 'needle', gain: 0.42 }, // original: World 3 Seattle Center
   monorail: { file: 'monorail', gain: 0.4 }, // "Arcadewave" – Lupus Nocte
   line: { file: 'line', gain: 0.45 }, // "Dubious Intentions" – Ludvig Moulin
   fremont: { file: 'fremont', gain: 0.42 }, // "Loopty Loops (Instrumental Version)" – Pandaraps, Surfer Dave
@@ -167,6 +167,26 @@ const MUSIC_FILES: Record<string, MusicFile> = {
   capitol: { file: 'capitol', gain: 0.42 }, // "Catch Up" – Falcon Dives
   crowdj: { file: 'crowdj', gain: 0.42 }, // "When You Move (Instrumental Version)" – Stonekeepers
 };
+
+/** Anything quieter than this (about -60 dB) at a track's ends is the encoder's padding. */
+const PAD_LEVEL = 1e-3;
+
+/**
+ * The part of a decoded music file to loop, in seconds. MP3 encoders add a few dozen ms of
+ * silence at both ends and browsers don't all strip it, which would leave a gap at every
+ * loop. Our tracks are cut as seamless loops that start on a downbeat at full level, so the
+ * first and last samples above the noise floor are the loop's true ends.
+ */
+export function loopBounds(buf: Pick<AudioBuffer, 'length' | 'sampleRate' | 'numberOfChannels' | 'getChannelData'>): { start: number; end: number } {
+  const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+  const loud = (i: number): boolean => chans.some((d) => Math.abs(d[i]) > PAD_LEVEL);
+  let first = 0;
+  while (first < buf.length - 1 && !loud(first)) first++;
+  let last = buf.length - 1;
+  while (last > first && !loud(last)) last--;
+  if (last <= first) return { start: 0, end: buf.length / buf.sampleRate };
+  return { start: first / buf.sampleRate, end: (last + 1) / buf.sampleRate };
+}
 
 type LoadState = 'loading' | 'ready' | 'failed';
 
@@ -192,6 +212,7 @@ class AudioManagerImpl {
   private base = 'assets/audio/';
   private raw = new Map<string, ArrayBuffer>();
   private buffers = new Map<string, AudioBuffer>();
+  private loops = new Map<string, { start: number; end: number }>();
   private loadState = new Map<string, LoadState>();
   private wantedMusic: string | null = null;
 
@@ -249,6 +270,7 @@ class AudioManagerImpl {
       .decodeAudioData(buf)
       .then((decoded) => {
         this.buffers.set(file, decoded);
+        this.loops.set(file, loopBounds(decoded));
         this.loadState.set(file, 'ready');
         this.onFileSettled(file);
       })
@@ -414,6 +436,11 @@ class AudioManagerImpl {
       const src = ctx.createBufferSource();
       src.buffer = buffer;
       src.loop = true;
+      const bounds = this.loops.get(file.file);
+      if (bounds) {
+        src.loopStart = bounds.start;
+        src.loopEnd = bounds.end;
+      }
       if (file.rate) src.playbackRate.value = file.rate;
       if (file.lowpass) {
         const lp = ctx.createBiquadFilter();
@@ -425,7 +452,7 @@ class AudioManagerImpl {
         src.connect(gain);
       }
       gain.connect(this.musicBus);
-      src.start();
+      src.start(0, bounds?.start ?? 0);
       this.current = { key, gain, timer: 0, stopped: false, source: src };
       return;
     }

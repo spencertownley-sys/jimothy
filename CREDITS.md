@@ -5,16 +5,17 @@
 - Engine — [Phaser 3](https://phaser.io) (MIT)
 - Tooling — Vite, TypeScript, Vitest, Playwright, ESLint, Prettier (MIT); ImageMagick for the art pipeline
 - Fonts — none shipped yet; the UI asks for Fredoka / Baloo 2 / Nunito (all OFL) and falls back to system fonts
-- Music (Epidemic Sound):
+- Original music, composed for the game with ElevenLabs Music (through Higgsfield), each written to a brief and cut into a seamless loop:
+  - World 1 Ballard (and the storm drain, filtered)
+  - Flannel invincibility
+  - 1-3 Golden Gardens at dusk (and the World 1 postcard)
+  - Canada Goose fight
+  - World 2 Pike Place market (and the World 2 postcard)
+  - 2-3 Waterfront Run (the seagull chase)
+  - World 3 Seattle Center, 3-1 Fountain Plaza (and the World 3 postcard)
+- Music still from Epidemic Sound, being replaced with original tracks:
   - Title & map — "Pearl City Beach", Paper Twins
-  - World 1 Ballard (and the storm drain, filtered) — "Feel So Right", Dag Anderson
-  - Flannel invincibility — "Wild in Seattle", Rockin' For Decades
-  - 1-3 Golden Gardens at dusk (and the World 1 postcard) — "Staycation", Paper Twins
-  - Canada Goose fight — "Gotta Catch That Unicorn", Josef Bel Habib
-  - World 2 Pike Place market (and the World 2 postcard) — "Back in a Jiffy", Nocturnal Spirits
   - 2-2 The Gum Wall — "Tomorrow I'll Be Gone", Franz Gordon
-  - 2-3 Waterfront Run (the seagull chase) — "Late for an Appointment", Stationary Sign
-  - World 3 Seattle Center, 3-1 Fountain Plaza (and the World 3 postcard) — "Break the Fast", Vision Heat
   - 3-2 Monorail — "Arcadewave", Lupus Nocte
   - 3-3 The Line — "Dubious Intentions", Ludvig Moulin
   - World 4 Fremont, 4-1 Sunday Market (and the World 4 postcard) — "Loopty Loops (Instrumental Version)", Pandaraps, Surfer Dave
