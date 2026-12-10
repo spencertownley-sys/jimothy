@@ -29,6 +29,9 @@ const game = new Phaser.Game({
   width: CONFIG.WIDTH,
   height: CONFIG.HEIGHT,
   backgroundColor: '#1F3A33',
+  // all sound goes through AudioManager; Phaser's own sound system would open a second
+  // AudioContext that phones then have to suspend and wake alongside ours
+  audio: { noAudio: true },
   pixelArt: false,
   roundPixels: true,
   antialias: true,
@@ -82,7 +85,7 @@ window.addEventListener('visibilitychange', () => {
 // test hooks (Playwright reads these)
 declare global {
   interface Window {
-    __jimothy?: { game: Phaser.Game; player: () => { x: number; y: number; fsm: string } | undefined; debug: () => string; levelId: () => string; teleport: (x: number, y: number) => void; power: (kind: 'teriyaki' | 'jacket' | 'flannel' | 'star' | 'doubleshot') => void; items: () => { kind: string; x: number; y: number }[]; enemies: () => { x: number; y: number; alive: boolean; id: string }[]; audio: () => { files: Record<string, string>; playing: string | null; context: string }; activeScenes: () => string[]; start: (scene: string, data?: object) => void; geoducks: () => boolean[]; review: () => ReturnType<ReviewScene['status']> | undefined };
+    __jimothy?: { game: Phaser.Game; player: () => { x: number; y: number; fsm: string } | undefined; debug: () => string; levelId: () => string; teleport: (x: number, y: number) => void; power: (kind: 'teriyaki' | 'jacket' | 'flannel' | 'star' | 'doubleshot') => void; items: () => { kind: string; x: number; y: number }[]; enemies: () => { x: number; y: number; alive: boolean; id: string }[]; audio: () => { files: Record<string, string>; playing: string | null; context: string; rebuilds: number; closeForTest: () => Promise<void> }; activeScenes: () => string[]; start: (scene: string, data?: object) => void; geoducks: () => boolean[]; review: () => ReturnType<ReviewScene['status']> | undefined };
   }
 }
 window.__jimothy = {
@@ -116,7 +119,7 @@ window.__jimothy = {
     const s = game.scene.getScene('Game') as GameScene | null;
     return s && game.scene.isActive('Game') ? s.enemySnapshot() : [];
   },
-  audio: () => ({ files: AudioManager.status(), playing: AudioManager.playing, context: AudioManager.contextState }),
+  audio: () => ({ files: AudioManager.status(), playing: AudioManager.playing, context: AudioManager.contextState, rebuilds: AudioManager.rebuilds, closeForTest: () => AudioManager.closeForTest() }),
   activeScenes: () => game.scene.getScenes(true).map((s) => s.scene.key),
   /** jump straight to a scene, e.g. start('Game', { levelId: '1-2' }) or start('Intro', { story: '1-3' }) */
   start: (scene, data) => {

@@ -171,6 +171,10 @@ const MUSIC_FILES: Record<string, MusicFile> = {
 /** Anything quieter than this (about -60 dB) at a track's ends is the encoder's padding. */
 const PAD_LEVEL = 1e-3;
 
+/** iPhone, iPad (including iPadOS's desktop-style user agent) */
+const appleTouch = (): boolean =>
+  typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 /**
  * The part of a decoded music file to loop, in seconds. MP3 encoders add a few dozen ms of
  * silence at both ends and browsers don't all strip it, which would leave a gap at every
@@ -216,13 +220,33 @@ class AudioManagerImpl {
   private loadState = new Map<string, LoadState>();
   private wantedMusic: string | null = null;
 
+  /** when the page was last hidden (ms), and whether the next input should check the context */
+  private hiddenAt = 0;
+  private awayMs = 0;
+  private cameBack = false;
+  /** the context looked alive but wasn't making progress: build a new one on the next input */
+  private rebuildNext = false;
+
   constructor() {
     if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', () => {
-        this.hidden = document.hidden;
-        this.applyMasterGain();
-      });
+      document.addEventListener('visibilitychange', () => this.onVisibility(document.hidden));
+      // Safari's back-forward cache and home-screen apps can skip visibilitychange
+      window.addEventListener('pagehide', () => this.onVisibility(true));
+      window.addEventListener('pageshow', () => this.onVisibility(document.hidden));
     }
+  }
+
+  private onVisibility(hidden: boolean): void {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (hidden && !this.hidden) this.hiddenAt = now;
+    if (!hidden && this.hidden) {
+      this.awayMs = now - this.hiddenAt;
+      this.cameBack = true;
+      // desktop browsers let this through; phones wait for the next tap (see revive)
+      if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => undefined);
+    }
+    this.hidden = hidden;
+    this.applyMasterGain();
   }
 
   /**
@@ -275,6 +299,12 @@ class AudioManagerImpl {
         this.onFileSettled(file);
       })
       .catch((err: unknown) => {
+        if (ctx !== this.ctx) {
+          // the context was replaced mid-decode (see rebuild): fetch it again for the new one
+          this.loadState.delete(file);
+          this.fetchFile(file);
+          return;
+        }
         this.loadState.set(file, 'failed');
         console.warn(`[audio] could not decode ${file}.mp3`, err);
         this.onFileSettled(file);
@@ -291,8 +321,7 @@ class AudioManagerImpl {
   /** Must be called from a user gesture (any first input) — Web Audio starts suspended. */
   unlock(): void {
     if (this.unlocked) {
-      // 'suspended' until a real gesture; iOS also reports 'interrupted' after a call or alarm
-      if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => undefined);
+      this.revive();
       return;
     }
     // iPhone: Web Audio is muted by the ring/silent switch unless the page declares it plays
@@ -306,24 +335,98 @@ class AudioManagerImpl {
       }
     }
     try {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      this.ctx = new Ctor();
-      this.master = this.ctx.createGain();
-      this.master.connect(this.ctx.destination);
-      this.musicBus = this.ctx.createGain();
-      this.musicBus.connect(this.master);
-      this.sfxBus = this.ctx.createGain();
-      this.sfxBus.connect(this.master);
-      this.unlocked = true;
-      this.applyVolumes();
-      this.applyMasterGain();
-      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
-      for (const file of [...this.raw.keys()]) this.decode(file);
-      if (this.wantedMusic) this.startMusic(this.wantedMusic);
+      if (this.buildContext()) this.unlocked = true;
     } catch (err) {
       console.warn('[audio] unavailable', err);
     }
+  }
+
+  /** A fresh AudioContext with its buses, picking up the music that should be playing. */
+  private buildContext(): boolean {
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return false;
+    this.ctx = new Ctor();
+    this.master = this.ctx.createGain();
+    this.master.connect(this.ctx.destination);
+    this.musicBus = this.ctx.createGain();
+    this.musicBus.connect(this.master);
+    this.sfxBus = this.ctx.createGain();
+    this.sfxBus.connect(this.master);
+    this.applyVolumes();
+    this.applyMasterGain();
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
+    for (const file of [...this.raw.keys()]) this.decode(file);
+    if (this.wantedMusic) this.startMusic(this.wantedMusic);
+    return true;
+  }
+
+  /**
+   * Every input after the first. Phones suspend Web Audio when you leave the game (iPhone
+   * reports 'interrupted' after a call, the lock screen or another app), and only a tap may wake
+   * it. A context that is closed, interrupted, or still asleep after you come back is replaced
+   * outright, right here inside the tap: decoded sounds are reused, and the music restarts.
+   * iPhone and iPad can also hand back a context that says 'running' but stays silent, so there
+   * a return after more than a moment away always gets a fresh one.
+   */
+  private revive(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.hidden) return;
+    const state = ctx.state as string;
+    const back = this.cameBack;
+    this.cameBack = false;
+    const stale =
+      this.rebuildNext ||
+      state === 'closed' ||
+      state === 'interrupted' ||
+      (back && state !== 'running') ||
+      (back && this.awayMs > 1000 && appleTouch());
+    if (stale) {
+      this.rebuild();
+      return;
+    }
+    if (state !== 'running') void ctx.resume().catch(() => undefined);
+    if (back) this.checkAlive(ctx);
+  }
+
+  /** After coming back: if the clock isn't moving a moment later, rebuild on the next input. */
+  private checkAlive(ctx: AudioContext): void {
+    const t0 = ctx.currentTime;
+    window.setTimeout(() => {
+      if (this.ctx === ctx && !this.hidden && !this.paused && ctx.currentTime - t0 < 0.1) this.rebuildNext = true;
+    }, 500);
+  }
+
+  private rebuild(): void {
+    const old = this.ctx;
+    const cur = this.current;
+    if (cur) {
+      cur.stopped = true;
+      window.clearInterval(cur.timer);
+      try {
+        cur.source?.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    this.current = null;
+    this.rebuildNext = false;
+    this.ctx = null;
+    this.rebuilds++;
+    this.master = this.musicBus = this.sfxBus = null;
+    if (old && old.state !== 'closed') void old.close().catch(() => undefined);
+    try {
+      this.buildContext();
+    } catch (err) {
+      console.warn('[audio] could not restart', err);
+    }
+  }
+
+  /** test hook: how many times the context has been replaced */
+  rebuilds = 0;
+
+  /** test hook: kill the context the way a phone can while you're away */
+  async closeForTest(): Promise<void> {
+    await this.ctx?.close();
   }
 
   /** test hook: load state of each audio file */
