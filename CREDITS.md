@@ -6,26 +6,25 @@
 - Tooling — Vite, TypeScript, Vitest, Playwright, ESLint, Prettier (MIT); ImageMagick for the art pipeline
 - Fonts — none shipped yet; the UI asks for Fredoka / Baloo 2 / Nunito (all OFL) and falls back to system fonts
 - Original music, composed for the game with ElevenLabs Music (through Higgsfield), each written to a brief and cut into a seamless loop:
+  - Title & map
   - World 1 Ballard (and the storm drain, filtered)
   - Flannel invincibility
   - 1-3 Golden Gardens at dusk (and the World 1 postcard)
   - Canada Goose fight
   - World 2 Pike Place market (and the World 2 postcard)
+  - 2-2 The Gum Wall
   - 2-3 Waterfront Run (the seagull chase)
   - World 3 Seattle Center, 3-1 Fountain Plaza (and the World 3 postcard)
-- Music still from Epidemic Sound, being replaced with original tracks:
-  - Title & map — "Pearl City Beach", Paper Twins
-  - 2-2 The Gum Wall — "Tomorrow I'll Be Gone", Franz Gordon
-  - 3-2 Monorail — "Arcadewave", Lupus Nocte
-  - 3-3 The Line — "Dubious Intentions", Ludvig Moulin
-  - World 4 Fremont, 4-1 Sunday Market (and the World 4 postcard) — "Loopty Loops (Instrumental Version)", Pandaraps, Surfer Dave
-  - 4-2 Under the Bridge — "Changing the Plot", Moss Harman
-  - Bridge Troll fight — "Bless You", Radio Night
-  - World 5 The Ferry, 5-1 Walk-On Passenger — "Let It Go (Instrumental Version)", Pastis
-  - 5-2 Home (and the ending) — "Pirates And Princesses", Johannes Bornlöf
-  - End credits — "Brother John's Farewell", Brightarm Orchestra
-  - Secret level, Capitol Hill After Dark — "Catch Up", Falcon Dives
-  - Crow DJ fight (and the secret postcard) — "When You Move (Instrumental Version)", Stonekeepers
+  - 3-2 Monorail
+  - 3-3 The Line
+  - World 4 Fremont, 4-1 Sunday Market (and the World 4 postcard)
+  - 4-2 Under the Bridge
+  - Bridge Troll fight
+  - World 5 The Ferry, 5-1 Walk-On Passenger
+  - 5-2 Home (and the ending)
+  - End credits
+  - Secret level, Capitol Hill After Dark
+  - Crow DJ fight (and the secret postcard)
 - Sound effects — Epidemic Sound library (jump, latte, stomp, power-up, hurt, block, brick, death,
   fanfare, seagull, drain, 1-up, geoduck, checkpoint bell, cone boing, menu clicks, chainsaw,
   truck, goose honk, splash, Freeze ice pulse, scooter horn, pig oink, crow caw, elevator bell,
