@@ -94,7 +94,7 @@ const TRACKS: Record<string, Track> = {
 const A3 = 220;
 const noteHz = (semi: number): number => A3 * Math.pow(2, semi / 12);
 
-// Recorded audio (Epidemic Sound, see CREDITS.md). Anything missing or not yet decoded falls
+// Recorded audio (original music; Epidemic Sound effects; see CREDITS.md). Anything missing or not yet decoded falls
 // back to the synth recipes above, so a slow network never means a silent game.
 const SAMPLE_SFX: Record<string, { file: string; gain: number }> = {
   jump: { file: 'sfx_jump', gain: 0.45 },
@@ -146,26 +146,26 @@ interface MusicFile {
 const EAGER_MUSIC = ['title'];
 
 const MUSIC_FILES: Record<string, MusicFile> = {
-  title: { file: 'title', gain: 0.5 }, // "Pearl City Beach" – Paper Twins
+  title: { file: 'title', gain: 0.5 }, // original: Title & map
   ballard: { file: 'ballard', gain: 0.42 }, // original: World 1 Ballard
   flannel: { file: 'flannel', gain: 0.4 }, // original: Flannel power-up
   drain: { file: 'ballard', gain: 0.38, lowpass: 650, rate: 0.94 },
   dusk: { file: 'dusk', gain: 0.42 }, // original: 1-3 Golden Gardens at dusk
   goose: { file: 'goose', gain: 0.4 }, // original: Canada Goose fight
   market: { file: 'market', gain: 0.45 }, // original: World 2 Pike Place
-  alley: { file: 'alley', gain: 0.45 }, // "Tomorrow I'll Be Gone" – Franz Gordon
+  alley: { file: 'alley', gain: 0.45 }, // original: 2-2 The Gum Wall
   chase: { file: 'chase', gain: 0.42 }, // original: 2-3 seagull chase
   needle: { file: 'needle', gain: 0.42 }, // original: World 3 Seattle Center
-  monorail: { file: 'monorail', gain: 0.4 }, // "Arcadewave" – Lupus Nocte
-  line: { file: 'line', gain: 0.45 }, // "Dubious Intentions" – Ludvig Moulin
-  fremont: { file: 'fremont', gain: 0.42 }, // "Loopty Loops (Instrumental Version)" – Pandaraps, Surfer Dave
-  bridge: { file: 'bridge', gain: 0.45 }, // "Changing the Plot" – Moss Harman
-  troll: { file: 'troll', gain: 0.45 }, // "Bless You" – Radio Night
-  ferry: { file: 'ferry', gain: 0.42 }, // "Let It Go (Instrumental Version)" – Pastis
-  home: { file: 'home', gain: 0.45 }, // "Pirates And Princesses" – Johannes Bornlöf
-  credits: { file: 'credits', gain: 0.45 }, // "Brother John's Farewell" – Brightarm Orchestra
-  capitol: { file: 'capitol', gain: 0.42 }, // "Catch Up" – Falcon Dives
-  crowdj: { file: 'crowdj', gain: 0.42 }, // "When You Move (Instrumental Version)" – Stonekeepers
+  monorail: { file: 'monorail', gain: 0.4 }, // original: 3-2 Monorail
+  line: { file: 'line', gain: 0.45 }, // original: 3-3 The Line
+  fremont: { file: 'fremont', gain: 0.42 }, // original: World 4 Fremont
+  bridge: { file: 'bridge', gain: 0.45 }, // original: 4-2 Under the Bridge
+  troll: { file: 'troll', gain: 0.45 }, // original: Bridge Troll fight
+  ferry: { file: 'ferry', gain: 0.42 }, // original: World 5 The Ferry
+  home: { file: 'home', gain: 0.45 }, // original: 5-2 Home
+  credits: { file: 'credits', gain: 0.45 }, // original: End credits
+  capitol: { file: 'capitol', gain: 0.42 }, // original: Capitol Hill After Dark
+  crowdj: { file: 'crowdj', gain: 0.42 }, // original: Crow DJ fight
 };
 
 /** Anything quieter than this (about -60 dB) at a track's ends is the encoder's padding. */

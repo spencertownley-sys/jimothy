@@ -44,8 +44,7 @@ test('1-3 goose: a fight resumed after a loss is not clean, and once beaten it s
   const arenaX = await inGame<number>(page, 'return gs.arena.rect.x');
   await page.evaluate((x) => window.__jimothy?.teleport(x, 300), arenaX + 6 * 48);
   await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Game'));
-  await page.waitForTimeout(1500);
-  expect(await inGame<boolean>(page, 'return gs.arena.engaged')).toBe(true);
+  await expect.poll(() => inGame<boolean>(page, 'return gs.arena.engaged'), { timeout: 15_000 }).toBe(true);
 
   // into the second half (the mid-fight checkpoint), then lose
   await inGame(page, 'const b = gs.arena.boss; b.hp = b.def.params.phase2Hp; gs.bossCheckpoint(b);');
@@ -60,8 +59,8 @@ test('1-3 goose: a fight resumed after a loss is not clean, and once beaten it s
 
   // walking back to the checkpoint he skipped doesn't undo the win
   await page.evaluate(() => window.__jimothy?.teleport(119.5 * 48, 10 * 48));
-  await page.waitForTimeout(500);
-  expect(await inGame<boolean>(page, 'return gs.checkpoints.getChildren().some((c) => c.activated)')).toBe(true);
+  // the flag trips on the next physics overlap: wait for it rather than a fixed delay (CI runs slow)
+  await expect.poll(() => inGame<boolean>(page, 'return gs.checkpoints.getChildren().some((c) => c.activated)'), { timeout: 15_000 }).toBe(true);
   expect(await inGame<boolean | undefined>(page, 'return gs.run.checkpoint.bossBeaten')).toBe(true);
 
   // a loss after the win: back past the fight, the arena open and the goose gone
