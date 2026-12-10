@@ -30,19 +30,18 @@
   - https://opengameart.org/content/100-cc0-sfx-2: brick
   - https://opengameart.org/content/25-cc0-bang-firework-sfx: geyser
   - https://opengameart.org/content/40-cc0-water-splash-slime-sfx: drain, splash
-  - https://opengameart.org/content/50-cc0-retro-synth-sfx: latte, oneup, wub
-  - https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc (Kenney): die, jump
+  - https://opengameart.org/content/50-cc0-retro-synth-sfx: die, latte, oneup, wub
+  - https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc (Kenney): jump
   - https://opengameart.org/content/80-cc0-rpg-sfx: freeze
-  - https://opengameart.org/content/8bit-fanfare-jingle-the-lick: clear
   - https://opengameart.org/content/bicycle-horn: horn
-  - https://opengameart.org/content/boings: boing
   - https://opengameart.org/content/crow-caw: caw
   - https://opengameart.org/content/foghorn-kinda-gross: shiphorn
   - https://opengameart.org/content/interface-sounds (Kenney): geoduck, hurt, menu_move, menu_select
+  - https://opengameart.org/content/oldschool-win-and-die-jump-and-run-sounds: clear
   - https://opengameart.org/content/power-up-sound-effects: grow
   - https://opengameart.org/content/solo-seagull-sound-effects: squawk
   - https://opengameart.org/content/wind-hit-time-morph: whoosh
-  - Made from scratch in code for Jimothy: chainsaw, gust, honk, oink, scratch, slam, truck
+  - Made from scratch in code for Jimothy: boing, chainsaw, gust, honk, oink, scratch, slam, truck
   - Clips are trimmed and level-matched; anything not loaded yet is synthesized in `src/core/audio/AudioManager.ts`
 
 Jimothy is a real, wild raccoon. Please admire from a distance.
