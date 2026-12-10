@@ -3,6 +3,7 @@ import { CONFIG } from '../../config';
 import { AudioManager } from '../../core/audio/AudioManager';
 import { Haptics } from '../../core/haptics';
 import { getProp, type TiledObjectLike } from '../../core/tiled';
+import { bossTip } from '../../data/bossTips';
 import { ENEMIES } from '../../data/entities';
 import type { Player } from '../Player';
 import { Enemy, type EnemyContext } from './Enemy';
@@ -66,6 +67,10 @@ export class CrowDJ extends Enemy {
 
   get phase2(): boolean {
     return this.hp <= this.def.params.phase2Hp;
+  }
+
+  override bossTip(canThrow: boolean): string {
+    return bossTip('crowdj', { phase2: this.phase2, canThrow });
   }
 
   /** Review routes and probes: sound waves on the floor right now. */

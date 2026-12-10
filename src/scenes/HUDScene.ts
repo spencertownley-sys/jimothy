@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { bus, EV, type BossState, type HudState } from '../core/events';
 import { Save } from '../core/save/Save';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 
 /** Runs in parallel over GameScene. Paw hearts, latte count, geoduck silhouettes, optional timer. */
 export class HUDScene extends Phaser.Scene {
@@ -22,6 +22,8 @@ export class HUDScene extends Phaser.Scene {
   private onPower = (kind: string): void => this.flashPower(kind);
   private onBoss = (b: BossState | null): void => this.showBoss(b);
   private boss?: Phaser.GameObjects.Container;
+  /** the how-to-win line under the banner, kept so an hp update doesn't fade it back in */
+  private bossTip = '';
 
   constructor() {
     super({ key: 'HUD' });
@@ -106,11 +108,18 @@ export class HUDScene extends Phaser.Scene {
     this.runTimer.setText(s.runMs !== undefined ? `RUN ${fmtRun(s.runMs)}` : '');
   }
 
-  /** Top-centre boss card: the name and one goose feather (pip) per stomp left. */
+  /**
+   * Top-centre boss card: the name and one goose feather (pip) per stomp left, and under it one
+   * line on how to win this phase. It stays up all fight, above the action, and only fades in when
+   * the line is new (a fade, not a flash, so it's fine with Reduce motion).
+   */
   private showBoss(b: BossState | null): void {
     this.boss?.destroy();
     this.boss = undefined;
-    if (!b) return;
+    if (!b) {
+      this.bossTip = '';
+      return;
+    }
     const W = CONFIG.WIDTH;
     const c = this.add.container(W / 2, 120);
     c.add(this.add.rectangle(0, 0, 360, 64, 0x1c2426, 0.55).setStrokeStyle(3, 0x8a6a40));
@@ -119,6 +128,18 @@ export class HUDScene extends Phaser.Scene {
       const pip = this.add.circle((i - (b.max - 1) / 2) * 34, 14, 10, i < b.hp ? 0xf4efe6 : 0x445049).setStrokeStyle(2, 0x1c2426);
       c.add(pip);
     }
+    const tip = b.tip ?? '';
+    if (tip) {
+      const t = uiText(this, 0, 0, tip, { fontSize: smallSize(22, 30), color: COLORS.paper, display: false, align: 'center', wordWrapWidth: W - 120 }).setOrigin(0.5, 0);
+      const bg = this.add.rectangle(0, -8, t.width + 36, t.height + 16, 0x1c2a24, 0.82).setOrigin(0.5, 0).setStrokeStyle(2, 0x8a6a40);
+      const line = this.add.container(0, 46, [bg, t]).setName('bossTip');
+      c.add(line);
+      if (tip !== this.bossTip) {
+        line.setAlpha(0);
+        this.tweens.add({ targets: line, alpha: 1, duration: 300 });
+      }
+    }
+    this.bossTip = tip;
     this.boss = c;
   }
 

@@ -20,6 +20,8 @@ export interface BossState {
   name: string;
   hp: number;
   max: number;
+  /** one line on how to win this phase of the fight, shown under the banner */
+  tip?: string;
 }
 
 /** Tiny game-wide bus so HUD / Game / Pause never hold references to each other. */
@@ -32,6 +34,6 @@ export const EV = {
   HUD_HINT: 'hud:hint',
   HUD_POWER: 'hud:power',
   HUD_SHOW: 'hud:show',
-  /** mini-boss health: `{ name, hp, max }`, or null to hide */
+  /** mini-boss health and how to beat it: `{ name, hp, max, tip }`, or null to hide */
   HUD_BOSS: 'hud:boss',
 } as const;

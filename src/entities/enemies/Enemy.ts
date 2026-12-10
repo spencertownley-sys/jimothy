@@ -51,6 +51,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   readonly bossMusic: string = '';
   readonly bossToast: string = '';
 
+  /** Boss fights: the one-line "how to win" under the HUD banner (it changes with the phase). */
+  bossTip(_canThrow: boolean): string {
+    return '';
+  }
+
   constructor(scene: Phaser.Scene, x: number, y: number, def: EnemyDef, obj?: TiledObjectLike) {
     super(scene, x, y, 'enemies', def.frame);
     this.def = def;
