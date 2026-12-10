@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CONFIG, type PowerState } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
-import { bus, EV, type HudState } from '../core/events';
+import { bus, EV, type BossState, type HudState } from '../core/events';
 import { Haptics } from '../core/haptics';
 import { getInput } from '../core/input';
 import { InputState, type InputSource } from '../core/input/InputState';
@@ -32,7 +32,7 @@ import { levelById, mapLevels, nextLevelId, type LevelDef } from '../levels/Leve
 import { levelMissing, loadLevel, NEEDS_CONNECTION, type LoadedLevel } from '../levels/LevelLoader';
 import { Parallax } from '../levels/Parallax';
 import { queueWorld } from '../levels/worlds';
-import { COLORS, uiText } from '../ui/text';
+import { COLORS, smallSize, uiText } from '../ui/text';
 import { loadingBar } from '../ui/loadingBar';
 
 /** 1-1 first-play hints: the tile column each one shows at (text in tickHints). */
@@ -111,7 +111,16 @@ interface Arena {
   resumed: boolean;
   walls: Phaser.GameObjects.GameObject[];
   boss?: Enemy & { mode: string };
+  /** the how-to-win line the HUD is showing, so a phase change (or losing the Jacket) swaps it */
+  tip?: string;
+  /** while the boss card is saying it, the banner holds the line back (scene ms) */
+  tipFromMs?: number;
 }
+
+/** Levels whose boss card has already carried the how-to-win line this session (retries get just the name). */
+const bossCardTipShown = new Set<string>();
+/** How long the boss card stays up when it carries the how-to-win line (it fades out over 400 ms more). */
+const BOSS_CARD_TIP_MS = 3200;
 
 const POWERUP_NAMES: Record<PowerUpKind, string> = {
   teriyaki: 'Teriyaki: big Jimothy',
@@ -429,6 +438,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     window.addEventListener('keydown', this.onDebugKey);
 
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD');
+    // the HUD outlives a restart after a loss: no boss banner until the arena closes again
+    else bus.emit(EV.HUD_BOSS, null);
     // just above the level, and below Pause and the Options screens opened from it
     this.scene.moveAbove('Game', 'HUD');
     this.time.delayedCall(0, () => this.pushHud());
@@ -1360,14 +1371,40 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
   private updateArena(): void {
     const a = this.arena;
-    if (!a || a.done || a.engaged || !a.boss?.alive) return;
+    if (!a || a.done || !a.boss?.alive) return;
+    if (a.engaged) {
+      // the line under the banner follows the fight: a new phase, or the Jacket won or lost
+      if (this.bossTipNow(a.boss) !== a.tip) this.emitBoss(a.boss);
+      return;
+    }
     if (this.player.x > a.rect.x + CONFIG.TILE * 3 && this.player.fsm !== 'Dead') this.engageArena(a);
+  }
+
+  /** The HUD banner: the boss's name, a pip per stomp left, and how to win this phase. */
+  private emitBoss(boss: Enemy): void {
+    const tip = this.bossTipNow(boss);
+    if (this.arena) this.arena.tip = tip;
+    const state: BossState = { name: boss.bossName || 'BOSS', hp: boss.hp, max: boss.maxHp, tip };
+    bus.emit(EV.HUD_BOSS, state);
+  }
+
+  /** The line for the banner right now: none while the boss card is showing it big. */
+  private bossTipNow(boss: Enemy): string {
+    if (this.timeMs < (this.arena?.tipFromMs ?? 0)) return '';
+    return boss.bossTip(this.player.power === 'jacket');
   }
 
   private engageArena(a: Arena): void {
     a.engaged = true;
     const boss = a.boss;
-    if (boss?.bossName) this.bossCard(boss.bossName);
+    if (boss?.bossName) {
+      // the first time this session the card also says how to win; after that the banner says it all fight
+      const first = !bossCardTipShown.has(this.def.id);
+      bossCardTipShown.add(this.def.id);
+      this.bossCard(boss.bossName, first ? boss.bossTip(this.player.power === 'jacket') : '');
+      // then it moves up under the banner as the card fades
+      if (first) a.tipFromMs = this.timeMs + BOSS_CARD_TIP_MS;
+    }
     this.beat('boss', `Boss: ${boss?.bossName.toLowerCase() ?? 'boss'}`);
     a.hitsAtStart = this.player.hitsTaken;
     const T = CONFIG.TILE;
@@ -1386,7 +1423,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     if (!Save.get().options.reduceMotion) this.cameras.main.shake(250, 0.006);
     AudioManager.music(boss?.bossMusic || 'goose');
     boss?.wake();
-    bus.emit(EV.HUD_BOSS, { name: boss?.bossName ?? 'BOSS', hp: boss?.hp ?? 3, max: boss?.maxHp ?? 3 });
+    if (boss) this.emitBoss(boss);
   }
 
   private groundYAt(x: number): number {
@@ -1624,7 +1661,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
         else if (enemy.hp !== hpBefore && enemy.alive) this.beat('boss', `Boss hit! ${enemy.hp} to go`);
       }
       if (enemy.isBoss && enemy.hp !== hpBefore && enemy.alive) {
-        bus.emit(EV.HUD_BOSS, { name: enemy.bossName, hp: enemy.hp, max: enemy.maxHp });
+        this.emitBoss(enemy);
         this.bossCheckpoint(enemy);
       }
       return;
@@ -2094,15 +2131,25 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.toast('☕ Checkpoint');
   }
 
-  /** A boss fight opens with its name across the screen. */
-  private bossCard(name: string): void {
+  /** A boss fight opens with its name across the screen, and the first time, how to win under it. */
+  private bossCard(name: string, tip: string): void {
     const W = CONFIG.WIDTH;
     const H = CONFIG.HEIGHT;
-    const band = this.add.rectangle(W / 2, H * 0.38, W, 120, 0x0d1a17, 0.7).setScrollFactor(0).setDepth(60).setScale(1, 0);
-    const title = uiText(this, W / 2, H * 0.38, name, { fontSize: 56, color: COLORS.amber }).setOrigin(0.5).setScrollFactor(0).setDepth(61).setAlpha(0);
+    // with a line under the name it sits a little lower, clear of the HUD's boss banner
+    const y = tip ? H * 0.41 : H * 0.38;
+    const band = this.add.rectangle(W / 2, y, W, tip ? 172 : 120, 0x0d1a17, 0.7).setScrollFactor(0).setDepth(60).setScale(1, 0);
+    const title = uiText(this, W / 2, tip ? y - 26 : y, name, { fontSize: 56, color: COLORS.amber }).setOrigin(0.5).setScrollFactor(0).setDepth(61).setAlpha(0);
+    const parts: Phaser.GameObjects.GameObject[] = [band, title];
     this.tweens.add({ targets: band, scaleY: 1, duration: 220, ease: 'Quad.out' });
     this.tweens.add({ targets: title, alpha: 1, x: { from: W / 2 - 60, to: W / 2 }, duration: 320, delay: 120, ease: 'Back.out' });
-    this.tweens.add({ targets: [band, title], alpha: 0, delay: 1700, duration: 400, onComplete: () => { band.destroy(); title.destroy(); } });
+    if (tip) {
+      const line = uiText(this, W / 2, y + 42, tip, { fontSize: smallSize(28, 34), color: COLORS.paper, display: false, align: 'center', wordWrapWidth: W - 80 })
+        .setOrigin(0.5).setScrollFactor(0).setDepth(61).setAlpha(0);
+      this.tweens.add({ targets: line, alpha: 1, duration: 300, delay: 300 });
+      parts.push(line);
+    }
+    // with a line to read, the card stays up a little longer
+    this.tweens.add({ targets: parts, alpha: 0, delay: tip ? BOSS_CARD_TIP_MS : 1700, duration: 400, onComplete: () => parts.forEach((p) => p.destroy()) });
   }
 
   private puff(x: number, y: number): void {

@@ -73,3 +73,27 @@ test('1-3 goose: a fight resumed after a loss is not clean, and once beaten it s
   expect(after).toMatchObject({ done: true, engaged: false, boss: false });
   expect(after.x).toBeGreaterThan(after.right - 3 * 48);
 });
+
+test('boss fights say how to win under the banner, and the line changes with the phase', async ({ page }) => {
+  await play(page, '1-3');
+  const arenaX = await inGame<number>(page, 'return gs.arena.rect.x');
+  await page.evaluate((x) => window.__jimothy?.teleport(x, 300), arenaX + 6 * 48);
+  await inGame(page, 'gs.player.god = true;');
+  const hudTip = (): Promise<string> =>
+    page.evaluate(() => {
+      const hud = (window as unknown as { __jimothy: { game: { scene: { getScene: (k: string) => { boss?: { getByName: (n: string) => { list: { text?: string }[] } | null } } } } } }).__jimothy.game.scene.getScene('HUD');
+      return hud.boss?.getByName('bossTip')?.list[1]?.text ?? '';
+    });
+  // the boss card says it big first, then it moves under the banner for the rest of the fight
+  await page.waitForFunction(() => window.__jimothy?.activeScenes().includes('Game'));
+  await expect.poll(() => inGame<string>(page, "return gs.children.list.filter((o) => o.type === 'Text' && o.depth === 61).map((o) => o.text).join('|')")).toContain('stomp');
+  // the card hands over after 3.2 s of game time, which runs slower than wall-clock on CI: wait on the game clock
+  await expect
+    .poll(() => inGame<boolean>(page, 'return gs.arena.tipFromMs > 0 && gs.timeMs >= gs.arena.tipFromMs'), { timeout: 30_000 })
+    .toBe(true);
+  await expect.poll(hudTip).toMatch(/charge.*stomp/i);
+  const first = await hudTip();
+  await inGame(page, 'const b = gs.arena.boss; b.mode = "stun"; b.onStomp(gs.enemyContext(0)); b.mode = "stun"; b.onStomp(gs.enemyContext(0));');
+  await expect.poll(hudTip).not.toBe(first);
+  expect(await hudTip()).toMatch(/there and back/);
+});

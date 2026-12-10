@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { AudioManager } from '../../core/audio/AudioManager';
 import { Haptics } from '../../core/haptics';
 import type { TiledObjectLike } from '../../core/tiled';
+import { bossTip } from '../../data/bossTips';
 import { ENEMIES } from '../../data/entities';
 import type { Player } from '../Player';
 import { Enemy, type EnemyContext } from './Enemy';
@@ -35,6 +36,10 @@ export class CanadaGoose extends Enemy {
 
   get phase2(): boolean {
     return this.hp <= this.def.params.phase2Hp;
+  }
+
+  override bossTip(canThrow: boolean): string {
+    return bossTip('goose', { phase2: this.phase2, canThrow });
   }
 
   /** The arena walls have closed: let's go. */
