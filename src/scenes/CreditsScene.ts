@@ -15,7 +15,7 @@ const CREDITS = [
   'Composed for Jimothy with ElevenLabs Music',
   '',
   'Sound effects: Kenney and OpenGameArt.org (CC0),',
-  'plus a few made in code',
+  'plus a few made in code or generated',
   '',
   'Jimothy is a real, wild raccoon. Please admire from a distance.',
   'Wildlife tip: if you see him, leave him be. WDFW says so too.',

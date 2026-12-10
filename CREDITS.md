@@ -41,7 +41,8 @@
   - https://opengameart.org/content/power-up-sound-effects: grow
   - https://opengameart.org/content/solo-seagull-sound-effects: squawk
   - https://opengameart.org/content/wind-hit-time-morph: whoosh
-  - Made from scratch in code for Jimothy: boing, chainsaw, gust, honk, oink, scratch, slam, truck
+  - Generated for Jimothy with an AI sound-effect model (via Higgsfield): oink, slam, truck
+  - Made from scratch in code for Jimothy: boing, chainsaw, gust, honk, scratch
   - Clips are trimmed and level-matched; anything not loaded yet is synthesized in `src/core/audio/AudioManager.ts`
 
 Jimothy is a real, wild raccoon. Please admire from a distance.
