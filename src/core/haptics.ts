@@ -98,10 +98,16 @@ const isIOS = (): boolean =>
 
 /** A button tap waiting for the finger to lift (iPhone only; see iosTick). */
 let iosTapPending = false;
+/** A hit, pickup or power-up waiting for the next finger lift, until this time (ms). */
+let iosEventUntil = 0;
+const IOS_EVENT_WINDOW_MS = 450;
+const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 if (typeof window !== 'undefined') {
   const flush = (): void => {
-    if (!iosTapPending) return;
+    const event = iosEventUntil > 0 && nowMs() <= iosEventUntil;
+    if (!iosTapPending && !event) return;
     iosTapPending = false;
+    iosEventUntil = 0;
     iosTick();
   };
   for (const ev of ['touchend', 'pointerup', 'click'] as const) window.addEventListener(ev, flush, { capture: true, passive: true });
@@ -182,16 +188,11 @@ export const Haptics = {
           if (!document.querySelector('.jt-tick')) iosTapPending = true;
           return;
         }
-        // Anything else (a hit, a power-up) happens in the game loop, outside any touch. Try
-        // anyway, one tick per "on" segment; Safari may stay silent, and it never throws.
-        let t = 0;
-        pattern.forEach((ms, i) => {
-          if (i % 2 === 0) {
-            if (t === 0) iosTick();
-            else setTimeout(iosTick, t);
-          }
-          t += ms;
-        });
+        // Anything else (a hit, a power-up) happens in the game loop, outside any touch, where
+        // Safari ignores the switch. Thumbs lift off the buttons all the time while playing, so
+        // the tick waits for the next lift, as long as that comes soon enough to still feel
+        // like the same moment.
+        iosEventUntil = now + IOS_EVENT_WINDOW_MS;
       }
     } catch {
       /* haptics are a nicety; never break the game over them */
