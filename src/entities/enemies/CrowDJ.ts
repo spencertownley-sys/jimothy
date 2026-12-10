@@ -45,6 +45,9 @@ export class CrowDJ extends Enemy {
   private readonly emitX: number;
   /** after a counted stomp he's harmless for a moment, so the bounce can't land you on him */
   private graceMs = 0;
+  /** the stage's top (where the waves can't reach), and a breather between speaker blasts */
+  private readonly stageY: number;
+  private blastMs = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, obj?: TiledObjectLike) {
     super(scene, x, y, ENEMIES.crowdj, obj);
@@ -54,6 +57,7 @@ export class CrowDJ extends Enemy {
     this.leftX = getProp(obj, 'left', 0) * CONFIG.TILE;
     const emit = getProp(obj, 'emit', 0);
     this.emitX = emit ? emit * CONFIG.TILE - 24 : x - 50;
+    this.stageY = y;
     this.dir = -1;
     this.applyFacing();
     this.body.pushable = false;
@@ -129,6 +133,7 @@ export class CrowDJ extends Enemy {
     this.body.setVelocityX(0);
     this.stars?.setPosition(this.x - 10, this.y - 120);
     this.updateWaves(ctx);
+    this.blastOffStage(ctx);
     switch (this.mode) {
       case 'idle':
         if (this.stateMs >= (this.phase2 ? p.idleMs2 : p.idleMs)) this.enter('scratch');
@@ -150,6 +155,27 @@ export class CrowDJ extends Enemy {
       default:
         return;
     }
+  }
+
+  /**
+   * The stage is his: unless he's dazed (the moment to bounce up and stomp him), standing on it
+   * gets you blown back down to the dance floor by the speakers, so it's no hiding place from
+   * the waves.
+   */
+  private blastOffStage(ctx: EnemyContext): void {
+    this.blastMs = Math.max(0, this.blastMs - ctx.dtMs);
+    if ((this.mode !== 'idle' && this.mode !== 'scratch') || this.graceMs > 0 || this.blastMs > 0) return;
+    const pl = ctx.player;
+    const pb = pl.body;
+    const onStage = pl.grounded && pl.fsm !== 'Dead' && Math.abs(pb.bottom - this.stageY) < 6 && pb.right > this.emitX + 24;
+    if (!onStage) return;
+    this.blastMs = 600;
+    pl.launch(-560, false);
+    pb.setVelocityX(-420);
+    pl.carryVx = 0;
+    AudioManager.sfx('wub');
+    ctx.puff(pl.x, pb.bottom - 10);
+    this.scene.tweens.add({ targets: this, scaleY: 1.06, duration: 90, yoyo: true });
   }
 
   private sendWave(high: boolean): void {

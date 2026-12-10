@@ -28,6 +28,9 @@ export class HUDScene extends Phaser.Scene {
   }
 
   create(): void {
+    // the scene object is reused from level to level: a new level's first update isn't news
+    this.lastLattes = -1;
+    this.lastDucks = [];
     this.add.rectangle(24, 24, 300, 120, 0x1c2426, 0.35).setOrigin(0);
     this.hearts = [0, 1, 2].map((i) => this.add.image(48 + i * 40, 50, 'ui', 'heart_full'));
     // Assist "extra hearts": smaller blue hearts after the three
@@ -84,7 +87,7 @@ export class HUDScene extends Phaser.Scene {
   private apply(s: HudState): void {
     this.hearts.forEach((h, i) => h.setFrame(i < s.hearts ? 'heart_full' : 'heart_empty'));
     this.latteText.setText(`×${String(s.lattes).padStart(2, '0')}`);
-    if (this.lastLattes >= 0 && s.lattes !== this.lastLattes) this.pop(this.latteText);
+    if (this.lastLattes >= 0 && s.lattes > this.lastLattes) this.pop(this.latteText);
     this.lastLattes = s.lattes;
     s.geoducks.forEach((g, i) => {
       if (g && this.lastDucks.length && !this.lastDucks[i] && this.ducks[i]) this.pop(this.ducks[i], this.ducks[i].scale);

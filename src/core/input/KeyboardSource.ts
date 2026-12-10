@@ -3,14 +3,29 @@ import { DEFAULT_KEYMAP, type Keymap } from './keymap';
 
 const SCROLL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space']);
 
+/** Menus never follow remaps: arrows move, Enter / Space / A choose, Esc / Backspace / S go back. */
+export const MENU_KEYMAP: Keymap = {
+  left: ['ArrowLeft'],
+  right: ['ArrowRight'],
+  down: ['ArrowDown'],
+  jump: ['ArrowUp'],
+  a: ['KeyA', 'Enter'],
+  b: ['KeyS', 'Escape', 'Backspace'],
+  start: ['Space'],
+};
+
 /** Listens on window in the capture phase so arrows/space never scroll the page. */
 export class KeyboardSource implements InputSource {
   private down = new Set<string>();
   /** Codes pressed since the last read — a tap shorter than one frame still counts as a press. */
   private latched = new Set<string>();
   private keymap: Keymap;
+  private menuSnap: InputSnapshot = emptySnapshot();
+  /** True once any key has been pressed this session (Controls hides key rows on phones until then). */
+  used = false;
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (SCROLL_KEYS.has(e.code)) e.preventDefault();
+    this.used = true;
     if (!e.repeat) this.latched.add(e.code);
     this.down.add(e.code);
   };
@@ -44,15 +59,25 @@ export class KeyboardSource implements InputSource {
     } else this.down.delete(code);
   }
 
-  isDown(key: InputKey): boolean {
-    return this.keymap[key].some((code) => this.down.has(code) || this.latched.has(code));
+  isDown(key: InputKey, keymap: Keymap = this.keymap): boolean {
+    return keymap[key].some((code) => this.down.has(code) || this.latched.has(code));
   }
 
   read(): InputSnapshot {
     const s = emptySnapshot();
-    for (const k of Object.keys(s) as InputKey[]) s[k] = this.isDown(k);
+    const m = emptySnapshot();
+    for (const k of Object.keys(s) as InputKey[]) {
+      s[k] = this.isDown(k);
+      m[k] = this.isDown(k, MENU_KEYMAP);
+    }
+    this.menuSnap = m;
     this.latched.clear();
     return s;
+  }
+
+  /** The fixed menu keys as of the last read(). */
+  menu(): InputSnapshot {
+    return this.menuSnap;
   }
 
   destroy(target: Window | undefined = typeof window !== 'undefined' ? window : undefined): void {

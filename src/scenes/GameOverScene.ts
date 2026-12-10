@@ -2,11 +2,13 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
-import { RUN_KEY, type RunState } from '../core/run';
+import { newRun, RUN_KEY, type RunState } from '../core/run';
+import { Save } from '../core/save/Save';
+import { levelById } from '../levels/LevelDef';
 import { Menu } from '../ui/Menu';
 import { COLORS, uiText } from '../ui/text';
 
-/** "Jimothy will return." Continue from the world map with lives reset to 3 — it's a cozy game. */
+/** "Jimothy will return." Try the level again or go back to the world map, with lives reset to 3. It's a cozy game. */
 export class GameOverScene extends Phaser.Scene {
   private menu!: Menu;
   private input_ = getInput().state;
@@ -25,10 +27,25 @@ export class GameOverScene extends Phaser.Scene {
     this.tweens.add({ targets: j, alpha: 0.5, duration: 1500, yoyo: true, repeat: -1 });
     uiText(this, W / 2, 150, 'Jimothy will return.', { fontSize: 48, color: COLORS.paper }).setOrigin(0.5);
     this.menu = new Menu(this, W / 2 - 110, 240, [
-      { label: 'Continue', onSelect: () => this.toMap() },
+      { label: 'Try again', onSelect: () => this.retry() },
       { label: 'World Map', onSelect: () => this.toMap() },
     ], { gap: 50, fontSize: 30 });
     this.input_.reset();
+  }
+
+  /** The level just lost, from its start, as if entered from the map (a bonus room retries its main level). */
+  private retry(): void {
+    const prev = this.registry.get(RUN_KEY) as RunState | undefined;
+    if (!prev) {
+      this.toMap();
+      return;
+    }
+    const id = levelById(prev.levelId)?.parent ?? prev.levelId;
+    const run = newRun(id);
+    run.lattes = prev.lattes;
+    run.geoducksFound = [...(Save.get().geoducks[id] ?? [false, false, false])];
+    this.registry.set(RUN_KEY, run);
+    this.scene.start('Game', { levelId: id });
   }
 
   private toMap(): void {

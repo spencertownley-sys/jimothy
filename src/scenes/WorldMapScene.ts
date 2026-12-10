@@ -8,12 +8,12 @@ import { FIRST_LEVEL } from '../core/save/SaveV1';
 import { TOTAL_GEODUCKS } from '../data/gallery';
 import { STORIES } from '../data/stories';
 import { levelById, mapLevels, type LevelDef } from '../levels/LevelDef';
+import { levelMissing, NEEDS_CONNECTION } from '../levels/LevelLoader';
+import { continueStop, neighbourStop, SECRET_GEODUCKS, SECRET_LEVEL } from '../levels/progress';
 import { queueWorld, WORLDS, worldOf } from '../levels/worlds';
-import { COLORS, uiText } from '../ui/text';
-
-/** The secret stop past the ferry, and what it takes to open it. */
-const SECRET_LEVEL = 'S';
-const SECRET_GEODUCKS = 30;
+import { COLORS, smallSize, uiText } from '../ui/text';
+import { wantsTouchControls } from '../ui/TouchControls';
+import { loadingBar } from '../ui/loadingBar';
 
 interface MapData {
   toast?: string;
@@ -36,14 +36,18 @@ export class WorldMapScene extends Phaser.Scene {
     super({ key: 'WorldMap' });
   }
 
-  /** The map shows one neighbourhood at a time: the world of the level in focus. */
+  /**
+   * The map shows one neighbourhood at a time: the world of the level in focus. With no focus given
+   * (Continue) that is the furthest open stop, never the secret one, so opening the secret stop
+   * between preload and create can't change which world's art is needed.
+   */
   private focusOf(data?: MapData): string {
-    const save = Save.get();
-    return data?.focus ?? save.unlocked[save.unlocked.length - 1];
+    return data?.focus ?? continueStop(Save.get().unlocked);
   }
 
   preload(): void {
     queueWorld(this, worldOf(this.focusOf(this.sys.settings.data as MapData | undefined)).id);
+    loadingBar(this);
   }
 
   create(data: MapData): void {
@@ -51,6 +55,9 @@ export class WorldMapScene extends Phaser.Scene {
     const H = CONFIG.HEIGHT;
     this.busy = false;
     this.input_.reset();
+    // Phaser keeps the last start data when a scene is started with none (Title > Continue), so a
+    // stale focus, bus ride or toast would come back: forget it once this map closes
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => { this.sys.settings.data = {}; });
     const save = Save.get();
     let toast = data?.toast;
     // 30 geoducks: Capitol Hill After Dark opens up, one stop past the ferry
@@ -104,6 +111,8 @@ export class WorldMapScene extends Phaser.Scene {
       const cleared = save.cleared.includes(lvl.id);
       const color = cleared ? 0x5e8c5a : unlocked ? 0xf2b35b : 0x8e8a86;
       const node = this.add.circle(lvl.map!.x, lvl.map!.y, 26, color).setStrokeStyle(5, 0x1c2426);
+      // offline, a stop whose map or art never loaded is faded until there's a connection
+      if (lvl.file && unlocked && !this.ready(lvl)) node.setAlpha(0.45);
       node.setInteractive({ useHandCursor: unlocked });
       node.on('pointerdown', () => {
         const i = this.levels.indexOf(lvl);
@@ -124,13 +133,16 @@ export class WorldMapScene extends Phaser.Scene {
     this.cursor = this.add.image(0, 0, 'jimothy', 'small_idle').setOrigin(0.5, 1).setDepth(5);
     this.tweens.add({ targets: this.cursor, y: '-=6', duration: 500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
-    const cardBg = this.add.rectangle(W / 2, H - 80, 700, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
+    // the stop card sits high enough that the hint line fits underneath it
+    const cardY = H - 100;
+    const cardBg = this.add.rectangle(W / 2, cardY, 700, 120, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
     void cardBg;
-    const name = uiText(this, W / 2 - 320, H - 112, '', { fontSize: 30, color: COLORS.amber }).setOrigin(0, 0.5);
-    const info = uiText(this, W / 2 - 320, H - 66, '', { fontSize: 20, color: COLORS.paper, display: false }).setOrigin(0, 0.5);
-    const ducks = [0, 1, 2].map((i) => this.add.image(W / 2 + 200 + i * 56, H - 80, 'items', 'geoduck').setScale(0.9));
+    const name = uiText(this, W / 2 - 320, cardY - 32, '', { fontSize: 30, color: COLORS.amber }).setOrigin(0, 0.5);
+    const info = uiText(this, W / 2 - 320, cardY + 14, '', { fontSize: 20, color: COLORS.paper, display: false }).setOrigin(0, 0.5);
+    const ducks = [0, 1, 2].map((i) => this.add.image(W / 2 + 200 + i * 56, cardY, 'items', 'geoduck').setScale(0.9));
     this.card = { name, info, ducks };
-    uiText(this, W / 2, H - 16, '◀ ▶ choose   ·   A / START enter   ·   B back', { fontSize: 16, color: COLORS.mist, display: false }).setOrigin(0.5);
+    const hint = wantsTouchControls() ? '◀ ▶ or tap a stop   ·   A enter   ·   B back' : '◀ ▶ choose   ·   A / START enter   ·   B back';
+    uiText(this, W / 2, H - 3, hint, { fontSize: smallSize(16), color: COLORS.mist, display: false }).setOrigin(0.5, 1);
     this.placeCursor();
     const from = data?.from ? this.levels.find((l) => l.id === data.from) : undefined;
     if (from?.map && from !== this.levels[this.index]) this.rideBus(from.map, this.levels[this.index].map!);
@@ -153,21 +165,30 @@ export class WorldMapScene extends Phaser.Scene {
     const fmt = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
     // Local: cleared at or under par (the same verdict as the level-clear card); Tourist: cleared slower
     const badge = best === undefined ? '' : best <= lvl.par * 1000 ? '  ·  Local' : '  ·  Tourist';
-    this.card.info.setText(lvl.file ? (best !== undefined ? `Best ${fmt(best)}  ·  par ${fmt(lvl.par * 1000)}${badge}` : `par ${fmt(lvl.par * 1000)}`) : 'Coming soon — more of Seattle is on the way.');
+    this.card.info.setText(lvl.file && !this.ready(lvl) ? NEEDS_CONNECTION : lvl.file ? (best !== undefined ? `Best ${fmt(best)}  ·  par ${fmt(lvl.par * 1000)}${badge}` : `par ${fmt(lvl.par * 1000)}`) : 'Coming soon — more of Seattle is on the way.');
     const found = save.geoducks[lvl.id] ?? [false, false, false];
     this.card.ducks.forEach((d, i) => d.setAlpha(found[i] ? 1 : 0.25));
+  }
+
+  /** The stop's map and art loaded, so it can be played (offline, it may not have). */
+  private ready(lvl: LevelDef): boolean {
+    return levelMissing(this, lvl).length === 0;
   }
 
   /** A rubber stamp in the corner: every stop in this world cleared with all its geoducks. */
   private stamp(name: string): void {
     const x = CONFIG.WIDTH - 130;
     const y = 120;
+    // a paper disc behind the ink, so the stamp reads over busy night art
+    const disc = this.add.circle(x, y, 74, 0xf4efe6, 0.85);
     const ring = this.add.circle(x, y, 74).setStrokeStyle(6, 0xff6f61, 0.9);
     const inner = this.add.circle(x, y, 62).setStrokeStyle(2, 0xff6f61, 0.9);
-    const t1 = uiText(this, x, y - 16, name, { fontSize: name.length > 10 ? 15 : 19, color: COLORS.coral, stroke: false }).setOrigin(0.5);
+    const t1 = uiText(this, x, y - 16, name, { fontSize: 19, color: COLORS.coral, stroke: false }).setOrigin(0.5);
+    // the name shrinks until it fits inside the inner ring (124 px across, a little less off-centre)
+    for (let size = 18; t1.width > 104 && size >= 11; size--) t1.setFontSize(size);
     const t2 = uiText(this, x, y + 12, 'ALL GEODUCKS', { fontSize: 14, color: COLORS.coral, stroke: false, display: false }).setOrigin(0.5);
-    const stamp = this.add.container(0, 0, [ring, inner, t1, t2]);
-    for (const o of [ring, inner, t1, t2]) o.setPosition(o.x - x, o.y - y);
+    const stamp = this.add.container(0, 0, [disc, ring, inner, t1, t2]);
+    for (const o of [disc, ring, inner, t1, t2]) o.setPosition(o.x - x, o.y - y);
     stamp.setPosition(x, y).setAngle(-12).setDepth(4);
   }
 
@@ -196,19 +217,21 @@ export class WorldMapScene extends Phaser.Scene {
 
   private moveTo(i: number): void {
     if (i < 0 || i >= this.levels.length) {
-      // step off the end of this map onto the next / previous world, if you've been there
-      const other = mapLevels().filter((l) => l.world === this.world + (i < 0 ? -1 : 1));
-      const target = i < 0 ? other[other.length - 1] : other[0];
-      if (target && Save.get().unlocked.includes(target.id)) {
+      // step off the end of this map onto the nearest open stop in an earlier / later world
+      const target = neighbourStop(this.world, i < 0 ? -1 : 1, Save.get().unlocked);
+      if (target) {
         AudioManager.sfx('menu_move');
-        this.scene.restart({ focus: target.id });
-      } else if (target?.id === SECRET_LEVEL) {
+        this.scene.restart({ focus: target });
+      } else if (i > 0 && mapLevels().find((l) => l.world === this.world + 1)?.id === SECRET_LEVEL) {
         this.toast(`Something is going on past the ferry. (${Save.totalGeoducks()}/${SECRET_GEODUCKS} geoducks)`);
       }
       return;
     }
     if (!Save.get().unlocked.includes(this.levels[i].id)) {
-      AudioManager.sfx('menu_back');
+      // past the furthest open stop: the only way on is the secret stop, once it is open
+      const secret = i > this.index ? neighbourStop(this.world, 1, Save.get().unlocked) : undefined;
+      if (secret) this.scene.restart({ focus: secret });
+      AudioManager.sfx(secret ? 'menu_move' : 'menu_back');
       return;
     }
     AudioManager.sfx('menu_move');
@@ -226,6 +249,11 @@ export class WorldMapScene extends Phaser.Scene {
     const lvl = this.levels[this.index];
     if (!lvl.file) {
       this.toast('Coming soon — Jimothy is still packing.');
+      AudioManager.sfx('menu_back');
+      return;
+    }
+    if (!this.ready(lvl)) {
+      this.toast(NEEDS_CONNECTION);
       AudioManager.sfx('menu_back');
       return;
     }
@@ -256,7 +284,7 @@ export class WorldMapScene extends Phaser.Scene {
     if (this.input_.justPressed('right')) this.moveTo(this.index + 1);
     else if (this.input_.justPressed('left')) this.moveTo(this.index - 1);
     else if (this.input_.justPressed('a') || this.input_.justPressed('start')) this.enter();
-    else if (this.input_.justPressed('b')) this.scene.start('Title');
+    else if (this.input_.justPressed('b')) this.scene.start('Title', { menu: true });
     void FIRST_LEVEL;
   }
 }

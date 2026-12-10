@@ -28,12 +28,13 @@ export class ReviewMenuScene extends Phaser.Scene {
       label: `${l.id}  ${l.name}${ROUTES[l.id] ? '' : '  (no route yet)'}`,
       onSelect: () => this.scene.start('Review', { levelId: l.id }),
     }));
-    items.push({ label: 'Back', onSelect: () => this.scene.start('Title') });
+    items.push({ label: 'Back', onSelect: () => this.scene.start('Title', { menu: true }) });
     this.add.rectangle(W / 2, H / 2 + 60, 640, 520, 0x233b31, 0.92).setStrokeStyle(4, 0x8a6a40);
-    this.menu = new Menu(this, W / 2 - 280, 190, items, { gap: 46, fontSize: 26, width: 560 });
-    this.menu.onCancel = () => this.scene.start('Title');
+    // 10 rows fit the panel; the rest of the list scrolls into view
+    this.menu = new Menu(this, W / 2 - 280, 190, items, { gap: 46, fontSize: 26, width: 560, rows: 10 });
+    this.menu.onCancel = () => this.scene.start('Title', { menu: true });
     const i = levels.findIndex((l) => l.id === data.focus);
-    if (i > 0) this.menu.setIndex(i);
+    if (i > 0) this.menu.setIndex(i, true);
   }
 
   override update(): void {

@@ -7,9 +7,8 @@ import { getInput } from '../core/input';
 import { InputState, type InputSource } from '../core/input/InputState';
 import { newRun, RUN_KEY, type RunState } from '../core/run';
 import { Save } from '../core/save/Save';
-import { keyFor, resolveKeymap } from '../core/input/keymap';
+import { controlName, helpDevice } from '../ui/controlLabels';
 import type { InputKey } from '../core/input/InputState';
-import { wantsTouchControls } from '../ui/TouchControls';
 import { getProp, objectRect, objectType, type TiledObjectLike } from '../core/tiled';
 import { heartsFor, resolveBlockItem, type PowerUpKind } from '../data/powerups';
 import { Brick } from '../entities/blocks/Brick';
@@ -30,11 +29,14 @@ import { Flock, type FlockHost } from '../entities/Flock';
 import { Seagull } from '../entities/enemies/Seagull';
 import { Player, type PlayerHost } from '../entities/Player';
 import { levelById, mapLevels, nextLevelId, type LevelDef } from '../levels/LevelDef';
-import { loadLevel, type LoadedLevel } from '../levels/LevelLoader';
+import { levelMissing, loadLevel, NEEDS_CONNECTION, type LoadedLevel } from '../levels/LevelLoader';
 import { Parallax } from '../levels/Parallax';
 import { queueWorld } from '../levels/worlds';
 import { COLORS, uiText } from '../ui/text';
+import { loadingBar } from '../ui/loadingBar';
 
+/** 1-1 first-play hints: the tile column each one shows at (text in tickHints). */
+const HINT_AT = [0, 12, 29, 36, 66, 88, 108, 190];
 export interface GameSceneData {
   levelId: string;
   spawn?: string;
@@ -105,6 +107,8 @@ interface Arena {
   engaged: boolean;
   done: boolean;
   hitsAtStart: number;
+  /** picked up from the mid-fight checkpoint after a loss, so it can't count as a clean fight */
+  resumed: boolean;
   walls: Phaser.GameObjects.GameObject[];
   boss?: Enemy & { mode: string };
 }
@@ -236,6 +240,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private lastSafe = { x: 0, y: 0 };
   private timeMs = 0;
   private ending = false;
+  /** the level couldn't load (offline): on the way back to the map, nothing to update */
+  private blocked = false;
   private debugText?: Phaser.GameObjects.Text;
   private debugOn = false;
   private hudTick = 0;
@@ -256,11 +262,21 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     const data = this.sys.settings.data as GameSceneData | undefined;
     const def = data ? levelById(data.levelId) : undefined;
     if (def) queueWorld(this, def.world);
+    loadingBar(this);
   }
 
   create(data: GameSceneData): void {
     const def = levelById(data.levelId);
     if (!def || !def.file) throw new Error(`unknown or unbuilt level "${data.levelId}"`);
+    // Offline, a stop never played online can lack its map or tiles: back to the map with a note
+    // instead of a level with no ground, or a blank screen.
+    const missing = data.review === true ? [] : levelMissing(this, def);
+    this.blocked = missing.length > 0;
+    if (this.blocked) {
+      console.warn(`[level] ${def.id} can't start without ${missing.join(', ')}`);
+      this.scene.start('WorldMap', { focus: def.id, toast: NEEDS_CONNECTION });
+      return;
+    }
     this.def = def;
     this.review = data.review === true;
     this.speedrun = !this.review && Save.get().options.speedrun;
@@ -273,6 +289,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     else delete tweens.getDelta;
     this.ending = false;
     this.timeMs = 0;
+    // the scene object is reused on restart: start the 1-1 hints over (turned back On in Assist)
+    this.hintsShown = 0;
     this.zones = [];
     this.movers = [];
     this.gates = [];
@@ -312,6 +330,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
     this.level = loadLevel(this, def);
     this.physics.world.setBounds(0, 0, this.level.widthPx, this.level.heightPx + 600);
+    // the map's left and right edges are walls; the top and bottom stay open (pits still kill)
+    this.physics.world.setBoundsCollision(true, true, false, false);
     this.physics.world.TILE_BIAS = CONFIG.TILE_BIAS;
     this.parallax = new Parallax(this, this.level.parallaxSet);
 
@@ -343,17 +363,10 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     }
     this.player = new Player(this, spawn.x, spawn.y, this, this.run.power);
     this.player.god = this.review;
-    // Assist options (never in the route review, which must replay exactly)
-    const assist = Save.get().options.assist;
-    if (!this.review) {
-      this.player.shield = assist.shield;
-      const speed = assist.speed;
-      // a slower world: fixed steps come less often (Arcade timeScale > 1 slows it), and scene
-      // timers and tweens run at the same pace
-      this.physics.world.timeScale = 1 / speed;
-      this.time.timeScale = speed;
-      this.tweens.timeScale = speed;
-    }
+    this.assistShield = 0;
+    this.applyAssist();
+    // Assist can change from Pause > Options; it takes effect as soon as the game resumes
+    this.events.on(Phaser.Scenes.Events.RESUME, this.applyAssist, this);
     this.lastSafe = { x: spawn.x, y: spawn.y };
     this.spawnObjects();
     this.time.addEvent({ delay: 420, loop: true, callback: () => { for (const l of this.lattes.getChildren() as Latte[]) l.spin(); } });
@@ -416,7 +429,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     window.addEventListener('keydown', this.onDebugKey);
 
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD');
-    this.scene.bringToTop('HUD');
+    // just above the level, and below Pause and the Options screens opened from it
+    this.scene.moveAbove('Game', 'HUD');
     this.time.delayedCall(0, () => this.pushHud());
     AudioManager.music(this.player.flannelMs > 0 ? 'flannel' : this.level.music);
 
@@ -429,9 +443,18 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       this.sparkle(x, y);
     };
     this.events.on('enemy-poof', onPoof);
+    // the speedrun timer can be switched on or off from Pause > Options: pick that up on resume
+    const onResume = (): void => {
+      this.speedrun = !this.review && Save.get().options.speedrun;
+      this.runFlushMs = 0;
+      this.pushHud();
+    };
+    this.events.on(Phaser.Scenes.Events.RESUME, onResume);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.RESUME, this.applyAssist, this);
       world.off(Phaser.Physics.Arcade.Events.WORLD_STEP, this.stepHandler);
       this.events.off('enemy-poof', onPoof);
+      this.events.off(Phaser.Scenes.Events.RESUME, onResume);
       window.removeEventListener('keydown', this.onDebugKey);
       this.parallax.destroy();
       this.flock?.destroy();
@@ -482,7 +505,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
           break;
         }
         case 'arena':
-          this.arena = { rect: new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height), engaged: false, done: false, hitsAtStart: 0, walls: [] };
+          this.arena = { rect: new Phaser.Geom.Rectangle(r.x, r.y, r.width, r.height), engaged: false, done: false, hitsAtStart: 0, resumed: false, walls: [] };
           break;
         case 'bouncepad':
           this.spawnPad(r.centerX, r.bottom, getProp(obj, 'style', 'dahlia'));
@@ -585,9 +608,19 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       for (const e of this.enemies.getChildren() as Enemy[]) {
         if (e.isBoss && Phaser.Geom.Rectangle.Contains(this.arena.rect, e.x, e.y - 10)) this.arena.boss = e as Enemy & { mode: string };
       }
-      // back from a mid-fight checkpoint: the boss picks up where the fight was
-      const bossHp = this.run.checkpoint?.levelId === this.def.id ? this.run.checkpoint.bossHp : undefined;
-      if (bossHp !== undefined && this.arena.boss) this.arena.boss.hp = bossHp;
+      const cp = this.run.checkpoint?.levelId === this.def.id ? this.run.checkpoint : undefined;
+      if (cp?.bossBeaten && this.arena.boss) {
+        // already beaten this visit: the arena stays open and the boss stays gone
+        this.arena.done = true;
+        this.arena.boss.destroy();
+        this.arena.boss = undefined;
+      } else if (cp?.bossHp !== undefined && this.arena.boss) {
+        // back from a mid-fight checkpoint: the boss picks up where the fight was
+        this.arena.boss.hp = cp.bossHp;
+        this.arena.resumed = true;
+      }
+      // the camera rests here for the whole fight: keep the far sky's mirror line out of view
+      this.parallax.frameFarAt(Phaser.Math.Clamp(this.arena.rect.centerX - CONFIG.WIDTH / 2, 0, this.level.widthPx - CONFIG.WIDTH));
     }
     // the checkpoint he already touched stays lit
     if (this.run.checkpoint?.levelId === this.def.id) {
@@ -634,8 +667,15 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
 
     this.updateSurfaces();
     const padUnder = this.padUnderFeet();
-    // last step's ride along a moving platform isn't his own momentum
-    this.player.body.velocity.x -= this.player.carryVx;
+    // last step's ride along a moving platform (or the wind) isn't his own momentum. If a wall
+    // stopped him, it soaked up the ride too: taking the ride off again would leave a push away
+    // from the wall he never made (running on the spot while the wind pins him), so he keeps his
+    // own speed, minus whatever of it went into the wall.
+    const carry = this.player.carryVx;
+    const pbv = this.player.body;
+    const walled = carry !== 0 && pbv.velocity.x * carry <= 0 && (carry < 0 ? pbv.blocked.left : pbv.blocked.right);
+    if (walled) pbv.velocity.x = carry < 0 ? Math.max(0, this.player.ownVx) : Math.min(0, this.player.ownVx);
+    else pbv.velocity.x -= carry;
     this.player.carryVx = 0;
     this.player.fixedUpdate(this.input_, dtMs);
     // jumping off a bounce pad you're standing on is the big launch (sprint-jump off the scooter)
@@ -691,7 +731,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     for (const z of this.zones) {
       if (!Phaser.Geom.Intersects.RectangleToRectangle(prect, z.rect)) continue;
       if (z.kind === 'exit') {
-        this.levelClear(getProp(z.obj, 'vehicle', 'bus'));
+        this.levelClear(getProp(z.obj, 'vehicle', 'bus'), z.rect.bottom);
         return;
       }
       if (z.kind === 'door' && this.input_.justPressed('down') && this.player.grounded) {
@@ -706,6 +746,7 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   }
 
   override update(): void {
+    if (this.blocked) return;
     const cam = this.cameras.main;
     this.parallax.update(cam);
     // look-ahead in the facing direction that opens up with speed (more screen ahead at a sprint);
@@ -1376,10 +1417,13 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     // Loyalty Star drops where the goose stood
     this.powerups.add(new PowerUp(this, boss.x, boss.y - 60, 'star', false));
     // the third geoduck for a clean fight (the hidden arena block is the fallback)
-    if (this.player.hitsTaken === a.hitsAtStart && !this.run.geoducksFound[2]) {
+    if (!a.resumed && this.player.hitsTaken === a.hitsAtStart && !this.run.geoducksFound[2]) {
       this.geoducks.add(new Geoduck(this, a.rect.centerX, a.rect.y + CONFIG.TILE * 6, 2));
       this.toast('Not a scratch!');
     }
+    // a loss after this picks up on the far side of the fight, with the boss still beaten
+    const x = a.rect.right - 2 * CONFIG.TILE;
+    this.run.checkpoint = { levelId: this.def.id, x, y: this.groundYAt(x), bossBeaten: true };
   }
 
   /** Herschel's fans: camera flashes popping around the joke screen. */
@@ -1639,7 +1683,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
   private touchCheckpoint(c: Checkpoint): void {
     if (c.activated) return;
     c.activate();
-    this.run.checkpoint = { levelId: this.def.id, x: c.x, y: c.y };
+    // walking back to one he skipped can't undo a beaten boss (that checkpoint is further on anyway)
+    if (!this.run.checkpoint?.bossBeaten) this.run.checkpoint = { levelId: this.def.id, x: c.x, y: c.y };
     this.beat('checkpoint', 'Checkpoint');
     this.toast('☕');
   }
@@ -1748,7 +1793,8 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart({ levelId: targetLevel, spawn: targetSpawn }));
   }
 
-  private levelClear(vehicle: string): void {
+  /** `groundY`: the bottom of the exit zone, so a bus called mid-jump still pulls up on the road. */
+  private levelClear(vehicle: string, groundY: number): void {
     if (this.ending) return;
     this.ending = true;
     this.beat('clear', 'Level clear!');
@@ -1758,7 +1804,6 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     AudioManager.stopMusic();
     AudioManager.sfx('clear');
     Haptics.pulse('clear');
-    const groundY = this.player.y;
     const cam = this.cameras.main;
     const v = this.exitVehicle;
     if (v) {
@@ -1829,6 +1874,28 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
       levelId: this.def.id, name: this.level.name, timeMs: totalMs, par: this.level.par,
       lattes: lattesThisLevel, geoducks: [...this.run.geoducksFound], lives: this.run.lives, next,
     });
+  }
+
+  /** Extra hearts already handed out by assist this life (so a change from Pause adds only the difference). */
+  private assistShield = 0;
+
+  /**
+   * Assist options. The route review must replay exactly, so it always runs at normal speed with
+   * no extra hearts; the scene clock keeps its timeScale across restarts, so set it every time.
+   */
+  private applyAssist(): void {
+    const assist = Save.get().options.assist;
+    const speed = this.review ? 1 : assist.speed;
+    // a slower world: fixed steps come less often (Arcade timeScale > 1 slows it), and scene
+    // timers and tweens run at the same pace
+    this.physics.world.timeScale = 1 / speed;
+    this.time.timeScale = speed;
+    this.tweens.timeScale = speed;
+    if (this.review) return;
+    const shield = assist.shield;
+    if (shield > this.assistShield) this.player.shield += shield - this.assistShield;
+    else this.player.shield = Math.min(this.player.shield, shield);
+    this.assistShield = shield;
   }
 
   private pauseGame(): void {
@@ -2058,23 +2125,28 @@ export class GameScene extends Phaser.Scene implements PlayerHost, BlockHost, Fl
     if (this.review || this.def.id !== '1-1') return;
     const o = Save.get().options;
     if (o.hintsDone) return;
-    const k = resolveKeymap(o.keymap);
-    const touch = wantsTouchControls();
-    const key = (a: InputKey, touchName: string): string => (touch ? touchName : keyFor(k, a));
-    const hints: [number, string][] = [
-      [0, `Move with ${key('left', 'the d-pad')}${touch ? '' : ` and ${key('right', '')}`}`],
-      [12, `Press ${key('jump', 'Jump')} to jump. Hold it to jump higher.`],
-      [29, 'Jump up into ? blocks to see what is inside'],
-      [36, 'Land on a seagull to stomp it'],
-      [66, `Hold ${key('down', 'down')} to crouch under the porch`],
-      [88, `Hold ${key('b', 'B')} to sprint`],
-      [108, 'Touch a checkpoint to save your place'],
-      [190, `Some storm drains lead somewhere. Press ${key('down', 'down')} on one.`],
-    ];
+    // cheap check every step; the hint text is only built when one is due
     const tx = this.player.x / CONFIG.TILE;
+    const due = HINT_AT[this.hintsShown];
+    if (due === undefined || this.timeMs <= 700 || tx < due) return;
+    // name what the player is holding: their remapped keys, their pad's buttons, or the touch controls
+    const device = helpDevice();
+    const key = (a: InputKey, touchName: string): string => (device === 'touch' ? touchName : controlName(a, device));
+    const jump = device === 'pad' && key('jump', '') === 'up' ? 'up on the d-pad' : key('jump', 'Jump');
+    const text = [
+      `Move with ${key('left', 'the d-pad')}${device === 'keyboard' ? ` and ${key('right', '')}` : ''}`,
+      `Press ${jump} to jump. Hold it to jump higher.`,
+      'Jump up into ? blocks to see what is inside',
+      'Land on a seagull to stomp it',
+      `Hold ${key('down', 'down')} to crouch under the porch`,
+      `Hold ${key('b', 'B')} to sprint`,
+      'Touch a checkpoint to save your place',
+      `Some storm drains lead somewhere. Press ${key('down', 'down')} on one.`,
+    ];
+    const hints = HINT_AT.map((at, i): [number, string] => [at, text[i]]);
     // starting from a checkpoint: skip straight to the hint for where he is
     while (this.hintsShown + 1 < hints.length && hints[this.hintsShown + 1][0] <= tx) this.hintsShown++;
-    if (this.hintsShown < hints.length && this.timeMs > 700 && tx >= hints[this.hintsShown][0]) {
+    if (this.hintsShown < hints.length && tx >= hints[this.hintsShown][0]) {
       bus.emit(EV.HUD_HINT, hints[this.hintsShown][1]);
       this.hintsShown++;
       if (this.hintsShown === hints.length) {

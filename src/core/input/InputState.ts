@@ -7,6 +7,11 @@ export type InputSnapshot = Record<InputKey, boolean>;
 
 export interface InputSource {
   read(): InputSnapshot;
+  /**
+   * What the last read() means to a menu. Menus use fixed keys and buttons (arrows, Enter, Esc,
+   * pad A/B) so a remap never changes how they work. Sources without it use read()'s snapshot.
+   */
+  menu?(): InputSnapshot;
 }
 
 export function emptySnapshot(): InputSnapshot {
@@ -18,6 +23,13 @@ export class InputState {
   private prev: InputSnapshot = emptySnapshot();
   private sources: InputSource[] = [];
   private swallowHeld = false;
+  private curMenu: InputSnapshot = emptySnapshot();
+  private prevMenu: InputSnapshot = emptySnapshot();
+  private lastBySource = new Map<InputSource, InputSnapshot>();
+  /** The source that most recently had a key go down (keyboard, pad or touch). */
+  lastSource: InputSource | undefined;
+  /** Menu view: fixed keys (see InputSource.menu), with the same edge detection and reset. */
+  readonly menu = { justPressed: (key: InputKey): boolean => this.curMenu[key] && !this.prevMenu[key] };
 
   constructor(sources: InputSource[] = []) {
     this.sources = [...sources];
@@ -34,18 +46,31 @@ export class InputState {
   /** Snapshot all sources. Call exactly once per fixed step. */
   update(): void {
     this.prev = this.cur;
+    this.prevMenu = this.curMenu;
     const next = emptySnapshot();
+    const nextMenu = emptySnapshot();
     for (const src of this.sources) {
       const s = src.read();
-      for (const k of INPUT_KEYS) if (s[k]) next[k] = true;
+      const m = src.menu ? src.menu() : s;
+      const before = this.lastBySource.get(src);
+      for (const k of INPUT_KEYS) {
+        if (s[k]) next[k] = true;
+        if (m[k]) nextMenu[k] = true;
+        if ((s[k] || m[k]) && before && !before[k]) this.lastSource = src;
+      }
+      const seen = emptySnapshot();
+      for (const k of INPUT_KEYS) seen[k] = s[k] || m[k];
+      this.lastBySource.set(src, seen);
     }
     // After reset(), anything still held from the previous screen is treated as already
     // pressed, so one tap never fires twice across a scene change.
     if (this.swallowHeld) {
       this.prev = { ...next };
+      this.prevMenu = { ...nextMenu };
       this.swallowHeld = false;
     }
     this.cur = next;
+    this.curMenu = nextMenu;
   }
 
   get(key: InputKey): boolean {
@@ -74,6 +99,8 @@ export class InputState {
   reset(): void {
     this.cur = emptySnapshot();
     this.prev = emptySnapshot();
+    this.curMenu = emptySnapshot();
+    this.prevMenu = emptySnapshot();
     this.swallowHeld = true;
   }
 }

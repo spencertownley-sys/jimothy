@@ -9,9 +9,10 @@ import { dpadKeys } from './dpad';
 /** True on phones/tablets, or when forced via ?touch=1 for desktop testing. */
 export function wantsTouchControls(): boolean {
   if (typeof window === 'undefined') return false;
-  if (new URLSearchParams(window.location.search).get('touch') === '1') return true;
-  return window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  touchAnswer ??= new URLSearchParams(window.location.search).get('touch') === '1' || (window.matchMedia?.('(pointer: coarse)').matches ?? false);
+  return touchAnswer;
 }
+let touchAnswer: boolean | undefined;
 
 const CSS = `
 .jt-shell { display: flex; width: 100%; height: 100%; align-items: stretch; background: #10201c; }

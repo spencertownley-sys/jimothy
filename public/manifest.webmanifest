@@ -1,0 +1,16 @@
+{
+  "name": "Jimothy: A Seattle Story",
+  "short_name": "Jimothy",
+  "description": "A cozy, funny platformer starring Ballard's short-spined raccoon.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1F3A33",
+  "theme_color": "#1F3A33",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -245,7 +245,10 @@ export class BridgeTroll extends Enemy {
         // a lob: straight line plus a parabola that peaks ~3 tiles above the start
         const x = h.fromX + (h.toX - h.fromX) * u;
         const y = h.fromY + (h.toY - h.fromY) * u - 150 * Math.sin(Math.PI * u);
-        body.setVelocity(((x - h.img.x) * 1000) / ctx.dtMs, ((y - h.img.y) * 1000) / ctx.dtMs);
+        // aim from the body, not the image: the image only catches up once per rendered frame,
+        // so on a slow frame with several steps it would be stale and every step would overshoot
+        // (the husk's body is centred on the image's x and its bottom is the image's y)
+        body.setVelocity(((x - body.center.x) * 1000) / ctx.dtMs, ((y - body.bottom) * 1000) / ctx.dtMs);
         h.img.setAngle(u < 1 ? (h.toX < h.fromX ? -1 : 1) * 200 * u : 0);
         // landing on Jimothy hurts; under it is the only bad place to be
         const pb = pl.body;
@@ -253,12 +256,12 @@ export class BridgeTroll extends Enemy {
           if (pl.hurt('other')) pl.knockback(pl.x < h.img.x ? -1 : 1, 320, 'other');
         }
         if (u >= 1) {
+          // this step's velocity carries it the last bit onto (toX, toY); it stops on the next
           h.landed = true;
-          body.setVelocity(0, 0);
           h.img.setAngle(0);
           AudioManager.sfx('crunch');
           ctx.shake(140, 0.006);
-          ctx.puff(h.img.x, h.img.y - 10);
+          ctx.puff(h.toX, h.toY - 10);
         }
         continue;
       }

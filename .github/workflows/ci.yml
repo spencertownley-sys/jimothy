@@ -21,3 +21,25 @@ jobs:
         with:
           name: jimothy-dist
           path: dist
+
+  # Plays the game in a real browser: phones, a gamepad and offline play (tests/e2e), then the
+  # autopilot runs every level start to finish, so a level that can't be beaten can't be merged.
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e -- --trace off
+      - run: node scripts/dev/review.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: play-test-results
+          path: test-results

@@ -2,8 +2,8 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { AudioManager } from '../core/audio/AudioManager';
 import { getInput } from '../core/input';
-import { newlyPressedButton, pressedButtons } from '../core/input/GamepadSource';
-import type { InputKey } from '../core/input/InputState';
+import { defaultPadButton, newlyPressedButton, padButtonFor, padConnected, padName, pressedButtons, type PadKey } from '../core/input/GamepadSource';
+import { INPUT_KEYS, type InputKey } from '../core/input/InputState';
 import { keyFor, keyLabel, RESERVED_CODES, resolveKeymap } from '../core/input/keymap';
 import { Save } from '../core/save/Save';
 import { ASSIST_SPEEDS } from '../core/save/SaveV1';
@@ -28,7 +28,6 @@ const KEY_ROWS: { key: InputKey; label: string }[] = [
   { key: 'start', label: 'Pause' },
 ];
 
-type PadKey = 'jump' | 'a' | 'b' | 'start';
 const PAD_ROWS: { key: PadKey; label: string }[] = [
   { key: 'jump', label: 'Pad: jump' },
   { key: 'b', label: 'Pad: sprint' },
@@ -36,9 +35,8 @@ const PAD_ROWS: { key: PadKey; label: string }[] = [
   { key: 'start', label: 'Pad: pause' },
 ];
 
-/** Standard-mapping button names, so "button 0" reads as something on the pad. */
-const PAD_NAMES = ['A / Cross', 'B / Circle', 'X / Square', 'Y / Triangle', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
-const padName = (i: number): string => PAD_NAMES[i] ?? `Button ${i}`;
+/** A capture nobody answers gives up on its own, so a phone without a keyboard is never stuck. */
+const CAPTURE_MS = 6000;
 
 function panel(scene: Phaser.Scene, title: string): void {
   const W = CONFIG.WIDTH;
@@ -54,9 +52,12 @@ export class ControlsScene extends Phaser.Scene {
   private input_ = getInput().state;
   private data_!: OptionsData;
   private prompt!: Phaser.GameObjects.Text;
-  private capture: { kind: 'key'; key: InputKey } | { kind: 'pad'; key: PadKey; held: Set<number> } | null = null;
+  /** `held`: pad buttons already down when the capture began (they don't count as the answer). */
+  private capture: { kind: 'key' | 'pad'; key: InputKey; held: Set<number> } | null = null;
+  private captureTimer?: Phaser.Time.TimerEvent;
   private quietSteps = 0;
   private editingTouch = false;
+  private resetArmedAt = -Infinity;
 
   constructor() {
     super({ key: 'Controls' });
@@ -65,7 +66,9 @@ export class ControlsScene extends Phaser.Scene {
   create(data: OptionsData): void {
     this.data_ = data;
     this.capture = null;
+    this.captureTimer = undefined;
     this.editingTouch = false;
+    this.resetArmedAt = -Infinity;
     const W = CONFIG.WIDTH;
     const H = CONFIG.HEIGHT;
     panel(this, 'CONTROLS');
@@ -74,29 +77,36 @@ export class ControlsScene extends Phaser.Scene {
       Save.commit();
       getInput().refreshFromSave();
     };
+    // On a phone, key rows only once a keyboard has been used and pad rows only with a pad connected:
+    // a row that can't be answered is just a trap.
+    const touch = wantsTouchControls();
+    const showKeys = !touch || getInput().keyboard.used;
+    const showPad = !touch || padConnected();
     const items: MenuItem[] = [
-      ...KEY_ROWS.map((r) => ({ label: r.label, value: () => keyFor(resolveKeymap(o.keymap), r.key), onSelect: () => this.startCapture({ kind: 'key', key: r.key }) })),
-      {
+      ...(showKeys ? KEY_ROWS : []).map((r) => ({ label: r.label, value: () => keyFor(resolveKeymap(o.keymap), r.key), onSelect: () => this.startCapture('key', r.key) })),
+      ...(showPad ? [{
         label: 'Gamepad layout',
         value: () => (o.gamepadPreset === 'modern' ? 'Modern (A jumps)' : 'Classic (up jumps)'),
         onLeft: () => { o.gamepadPreset = o.gamepadPreset === 'classic' ? 'modern' : 'classic'; commit(); },
         onRight: () => { o.gamepadPreset = o.gamepadPreset === 'classic' ? 'modern' : 'classic'; commit(); },
-      },
-      ...PAD_ROWS.map((r) => ({
+      }] : []),
+      ...(showPad ? PAD_ROWS : []).map((r) => ({
         label: r.label,
         value: () => (o.padmap[r.key] !== undefined ? padName(o.padmap[r.key]) : 'Layout default'),
-        onSelect: () => this.startCapture({ kind: 'pad', key: r.key, held: pressedButtons() }),
+        onSelect: () => this.startCapture('pad', r.key),
       })),
     ];
-    if (wantsTouchControls()) items.push({ label: 'Arrange touch controls', onSelect: () => this.arrangeTouch() });
+    if (touch) items.push({ label: 'Arrange touch controls', onSelect: () => this.arrangeTouch() });
     items.push(
-      { label: 'Reset controls', onSelect: () => { o.keymap = {}; o.padmap = {}; o.gamepadPreset = 'classic'; commit(); this.menu.refresh(); this.say('Controls reset to the defaults.'); } },
+      { label: 'Reset controls', onSelect: () => this.resetControls() },
       { label: 'Back', onSelect: () => this.back() },
     );
     const gap = items.length > 14 ? 33 : 36;
     this.menu = new Menu(this, W / 2 - 370, 128, items, { gap, fontSize: 22, width: 740 });
     this.menu.onCancel = () => this.back();
-    this.prompt = uiText(this, W / 2, H - 46, 'Choose an action, then press the key or button you want for it.', { fontSize: 18, color: COLORS.mist, display: false }).setOrigin(0.5);
+    const intro = showKeys || showPad ? 'Choose an action, then press the key or button you want for it.' : 'Connect a keyboard or gamepad to change its keys and buttons.';
+    // bottom-anchored inside the panel's frame; bigger on a phone, where the canvas is scaled down to about 40%
+    this.prompt = uiText(this, W / 2, H - 45, intro, { fontSize: touch ? 26 : 20, color: COLORS.mist, display: false, align: 'center', wordWrapWidth: 820 }).setOrigin(0.5, 1);
     window.addEventListener('keydown', this.onKey, { capture: true });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => window.removeEventListener('keydown', this.onKey, { capture: true }));
     this.input_.reset();
@@ -105,12 +115,18 @@ export class ControlsScene extends Phaser.Scene {
   override update(): void {
     this.input_.update();
     if (this.editingTouch) return;
-    if (this.capture?.kind === 'pad') {
+    if (this.capture) {
+      // keyboard keys are answered (or Esc cancels) in onKey, before this runs
       const btn = newlyPressedButton(this.capture.held);
-      if (btn !== null) this.finishPad(this.capture.key, btn);
+      if (btn !== null) {
+        if (this.capture.kind === 'pad') this.finishPad(this.capture.key as PadKey, btn);
+        else this.endCapture('Cancelled.');
+        return;
+      }
+      // anything else (a touch button, the stick) can't be the answer, so it cancels
+      if (INPUT_KEYS.some((k) => this.input_.justPressed(k))) this.endCapture('Cancelled.');
       return;
     }
-    if (this.capture) return;
     if (this.quietSteps > 0) {
       this.quietSteps--;
       return;
@@ -122,16 +138,25 @@ export class ControlsScene extends Phaser.Scene {
     this.prompt.setText(text).setColor(COLORS.mist);
   }
 
-  private startCapture(c: NonNullable<ControlsScene['capture']>): void {
-    this.capture = c;
-    const what = c.kind === 'key' ? KEY_ROWS.find((r) => r.key === c.key)?.label : PAD_ROWS.find((r) => r.key === c.key)?.label;
-    this.prompt.setText(c.kind === 'key' ? `Press a key for ${what}  (Esc cancels)` : `Press a gamepad button for ${what}  (Esc cancels)`).setColor(COLORS.amber);
+  private startCapture(kind: 'key' | 'pad', key: InputKey): void {
+    this.capture = { kind, key, held: pressedButtons() };
+    const what = kind === 'key' ? KEY_ROWS.find((r) => r.key === key)?.label : PAD_ROWS.find((r) => r.key === key)?.label;
+    const cancel = wantsTouchControls() ? 'tap to cancel' : 'Esc cancels';
+    this.prompt.setText(kind === 'key' ? `Press a key for ${what}  (${cancel})` : `Press a gamepad button for ${what}  (${cancel})`).setColor(COLORS.amber);
+    // the tap that chose the row has already been handled; the next one cancels
+    this.input.once(Phaser.Input.Events.POINTER_DOWN, this.onTapCancel);
+    this.captureTimer = this.time.delayedCall(CAPTURE_MS, () => this.endCapture('Cancelled.'));
   }
+
+  private readonly onTapCancel = (): void => {
+    if (this.capture) this.endCapture('Cancelled.');
+  };
 
   private readonly onKey = (e: KeyboardEvent): void => {
     if (!this.capture) return;
     e.preventDefault();
     e.stopPropagation();
+    if (e.repeat) return; // the key that chose the row, still held
     if (e.code === 'Escape') return this.endCapture('Cancelled.');
     if (this.capture.kind !== 'key') return;
     if (RESERVED_CODES.has(e.code)) return this.say(`${keyLabel(e.code)} is kept for the browser. Try another key.`);
@@ -139,8 +164,12 @@ export class ControlsScene extends Phaser.Scene {
     const key = this.capture.key;
     const map = resolveKeymap(o.keymap);
     const old = map[key][0];
-    // a key already used elsewhere swaps places, so no action is ever left without a key
-    for (const r of KEY_ROWS) if (r.key !== key && map[r.key].includes(e.code)) o.keymap[r.key] = old;
+    // a key already used elsewhere swaps places, so no action is ever left without a key; an
+    // action with a second key (Pause: Space and Enter) just keeps the other one
+    for (const r of KEY_ROWS) if (r.key !== key && map[r.key].includes(e.code)) {
+      const rest = map[r.key].filter((c) => c !== e.code);
+      o.keymap[r.key] = rest[0] ?? old;
+    }
     o.keymap[key] = e.code;
     Save.commit();
     getInput().refreshFromSave();
@@ -149,21 +178,58 @@ export class ControlsScene extends Phaser.Scene {
   };
 
   private finishPad(key: PadKey, btn: number): void {
+    if (btn >= 12 && btn <= 15) return this.say('D-pad buttons are kept for moving. Try another button.');
+    if (btn === 16) return this.say('That button is kept for the system. Try another button.');
     const o = Save.get().options;
-    const old = o.padmap[key];
-    for (const r of PAD_ROWS) if (r.key !== key && o.padmap[r.key] === btn) {
-      if (old === undefined) delete o.padmap[r.key];
-      else o.padmap[r.key] = old;
+    const preset = o.gamepadPreset;
+    const effective = (k: PadKey): number | undefined => padButtonFor(k, preset, o.padmap);
+    const set = (k: PadKey, b: number): void => {
+      if (b === defaultPadButton(k, preset)) delete o.padmap[k];
+      else o.padmap[k] = b;
+    };
+    // The layout's own buttons count too (classic: A throws, B sprints, Start pauses), so one
+    // button never does two things. The action that had it takes this one's old button, or the
+    // first free face button when this one had none (classic jump is up on the d-pad).
+    let old = effective(key);
+    const label = (k: PadKey): string | undefined => PAD_ROWS.find((r) => r.key === k)?.label;
+    let moved = '';
+    for (const r of PAD_ROWS) if (r.key !== key && effective(r.key) === btn) {
+      if (old === undefined) old = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].find((b) => b !== btn && PAD_ROWS.every((p) => effective(p.key) !== b));
+      if (old !== undefined) {
+        set(r.key, old);
+        moved = ` ${label(r.key)} moved to ${padName(old)}.`;
+      }
     }
-    o.padmap[key] = btn;
+    set(key, btn);
     Save.commit();
     getInput().refreshFromSave();
     AudioManager.sfx('menu_select');
-    this.endCapture(`${PAD_ROWS.find((r) => r.key === key)?.label} is now ${padName(btn)}.`);
+    this.endCapture(`${label(key)} is now ${padName(btn)}.${moved}`);
+  }
+
+  private resetControls(): void {
+    // a wiped remap is a lot to lose to one stray press: ask for a second one
+    if (this.time.now - this.resetArmedAt > 4000) {
+      this.resetArmedAt = this.time.now;
+      this.prompt.setText('Choose Reset controls again to go back to the defaults.').setColor(COLORS.amber);
+      return;
+    }
+    this.resetArmedAt = -Infinity;
+    const o = Save.get().options;
+    o.keymap = {};
+    o.padmap = {};
+    o.gamepadPreset = 'classic';
+    Save.commit();
+    getInput().refreshFromSave();
+    this.menu.refresh();
+    this.say('Controls reset to the defaults.');
   }
 
   private endCapture(message: string): void {
     this.capture = null;
+    this.captureTimer?.remove();
+    this.captureTimer = undefined;
+    this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onTapCancel);
     this.menu.refresh();
     this.say(message);
     this.input_.reset();
