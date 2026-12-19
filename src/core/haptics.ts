@@ -5,12 +5,10 @@ import { Save } from './save/Save';
 /**
  * Haptic feedback for gameplay moments (button presses, block bumps, hits, power-ups…).
  *
- * Tries, in order: the Capacitor Haptics plugin (the iPhone app: real taptic buzzes), the Vibration API
- * (Android browsers), and the Safari 18 `<input switch>` tick (iPhone browsers, one short tap
- * per pulse). A connected gamepad with a rumble motor also rumbles for gameplay events (not for
- * button taps: those buttons are physical already). Browsers that support none of these, and
- * pages embedded in a cross-origin frame where vibration is blocked, simply get no haptics;
- * nothing throws.
+ * Tries, in order: the Capacitor Haptics plugin (the iPhone app: real taptic buzzes), then the
+ * Vibration API (Android browsers). Safari on iPhone has neither in a browser, so there the game
+ * is silent by design. A connected gamepad with a rumble motor also rumbles for gameplay events
+ * (not for button taps: those buttons are physical already). Nothing here throws.
  */
 export type HapticKind =
   | 'tap' | 'bump' | 'brick' | 'stomp' | 'hurt' | 'peck' | 'die' | 'powerup' | 'oneup' | 'geoduck' | 'checkpoint' | 'clear';
@@ -75,48 +73,6 @@ function capacitorHaptics(): NativeImpact | undefined {
   return { impact: ({ style }) => NativeHaptics.impact({ style: NATIVE_STYLE[style] }) };
 }
 
-/**
- * iPhone Safari has no Vibration API. Toggling an iOS 18 `<input type=checkbox switch>` plays the
- * system's switch tick instead — but only inside a real user gesture, and Safari counts a finger
- * *lifting* as one, not a finger landing. Built fresh each time (as the ios-haptics package does).
- */
-function iosTick(): boolean {
-  if (typeof document === 'undefined') return false;
-  const label = document.createElement('label');
-  label.setAttribute('aria-hidden', 'true');
-  label.style.display = 'none';
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.setAttribute('switch', '');
-  label.appendChild(input);
-  document.head.appendChild(label);
-  label.click();
-  label.remove();
-  return true;
-}
-
-const isIOS = (): boolean =>
-  typeof navigator !== 'undefined' &&
-  (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) &&
-  typeof navigator.vibrate !== 'function';
-
-/** A button tap waiting for the finger to lift (iPhone only; see iosTick). */
-let iosTapPending = false;
-/** A hit, pickup or power-up waiting for the next finger lift, until this time (ms). */
-let iosEventUntil = 0;
-const IOS_EVENT_WINDOW_MS = 450;
-const nowMs = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-if (typeof window !== 'undefined') {
-  const flush = (): void => {
-    const event = iosEventUntil > 0 && nowMs() <= iosEventUntil;
-    if (!iosTapPending && !event) return;
-    iosTapPending = false;
-    iosEventUntil = 0;
-    iosTick();
-  };
-  for (const ev of ['touchend', 'pointerup', 'click'] as const) window.addEventListener(ev, flush, { capture: true, passive: true });
-}
-
 /** Rumble any connected pad that has a motor (Chrome / Edge / Firefox "dual-rumble"). */
 function rumblePads(pattern: readonly number[], priority: number): void {
   if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
@@ -142,15 +98,6 @@ const busy = { untilMs: 0, priority: -1 };
 export const Haptics = {
   /** the route review is something you watch: nothing buzzes while it plays */
   muted: false,
-
-  /**
-   * iPhone (no Vibration API): the on-screen buttons carry real iOS switches that tick under the
-   * finger (ui/TouchControls), so a button tap needs nothing from here.
-   */
-  get iosNative(): boolean {
-    // the iPhone app buzzes for real (capacitorHaptics), so its buttons need no switch tick
-    return isIOS() && !Capacitor.isNativePlatform();
-  },
 
   enabled(): boolean {
     return !this.muted && Save.get().options.haptics;
@@ -185,19 +132,6 @@ export const Haptics = {
       if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
         navigator.vibrate(pattern);
         return;
-      }
-      if (isIOS()) {
-        // a button tap ticks natively, from the switch under the finger (ui/TouchControls); a tap
-        // from anywhere else ticks from code when the finger lifts, the moment Safari allows it
-        if (kind === 'tap') {
-          if (!document.querySelector('.jt-tick')) iosTapPending = true;
-          return;
-        }
-        // Anything else (a hit, a power-up) happens in the game loop, outside any touch, where
-        // Safari ignores the switch. Thumbs lift off the buttons all the time while playing, so
-        // the tick waits for the next lift, as long as that comes soon enough to still feel
-        // like the same moment.
-        iosEventUntil = now + IOS_EVENT_WINDOW_MS;
       }
     } catch {
       /* haptics are a nicety; never break the game over them */
