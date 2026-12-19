@@ -171,3 +171,4 @@ Files here are 2048 px JPEG copies of the originals.
 | 221_alley_mid_roofs.jpg | 2-2 mid parallax: sheet 76 with finished rooflines (parapets, cornices, fire-escape tops) | db5d9ae2-2e72-4ebe-957c-a9368b4976cc |
 | 222_pike_mid_ends.jpg | 2-1 mid parallax: sheet 71 with the cut-off end buildings finished so the strip wraps | b2bbc047-f2be-4522-9d37-4d614307ce2a |
 | 223_karaoke_bar_frame.jpg | the karaoke bar backdrop (sheet 169) framed by the bar's brick walls and cornice | fd4b93b4-3193-4d74-b9dd-51c46ebd0054 |
+| app_icon_master.jpg | iPhone app icon: Jimothy peeking over a ledge under a streetlamp in the rain (2048 px master; the 1024 px App Store icon and splash are cut from it) | 60800c9d-7237-44d5-87d9-135a050c7be2 (image refs 21 + 22) |

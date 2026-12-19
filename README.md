@@ -1,7 +1,7 @@
 # JIMOTHY: A Seattle Story
 
 A cozy classic side-scrolling platformer starring Jimothy, Ballard's short-spined raccoon. Phaser 3 +
-TypeScript + Vite; browser first, landscape phone (Capacitor) later, one codebase.
+TypeScript + Vite; the website and the iPhone app (Capacitor, see [docs/IOS_APP.md](docs/IOS_APP.md)) are one codebase.
 
 **Play it:** https://spencertownley-sys.github.io/jimothy/
 **Launch page:** https://spencertownley-sys.github.io/jimothy/launch/ (a static page in `public/launch/`: scrolling plays a Higgsfield-generated film of Jimothy's trip across Seattle, then worlds, enemies, controls and a Play button)
@@ -54,7 +54,7 @@ On phones a wooden controller appears on both sides of the game (d-pad + pause o
 paw-print jump, A and B on the right) so your thumbs never cover the screen; add `?touch=1` to
 force it on desktop. Vibration (Options → Vibration) pulses on block bumps, hits, stomps,
 power-ups, 1-ups, geoducks, the checkpoint and level clear. It works in Android browsers and the
-future Capacitor app; iPhone Safari gets a light tick where supported; browsers that block it
+iPhone app; iPhone Safari gets a light tick where supported; browsers that block it
 (including pages embedded in a cross-origin frame) just skip it.
 Backtick toggles the debug overlay; `?debug=1` draws physics bodies.
 
