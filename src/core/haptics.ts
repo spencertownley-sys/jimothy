@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
+import { Haptics as NativeHaptics, ImpactStyle } from '@capacitor/haptics';
 import { Save } from './save/Save';
 
 /**
  * Haptic feedback for gameplay moments (button presses, block bumps, hits, power-ups…).
  *
- * Tries, in order: the Capacitor Haptics plugin (the v2 phone app), the Vibration API
+ * Tries, in order: the Capacitor Haptics plugin (the iPhone app: real taptic buzzes), the Vibration API
  * (Android browsers), and the Safari 18 `<input switch>` tick (iPhone browsers, one short tap
  * per pulse). A connected gamepad with a rumble motor also rumbles for gameplay events (not for
  * button taps: those buttons are physical already). Browsers that support none of these, and
@@ -61,14 +63,16 @@ export function shouldPulse(kind: HapticKind, nowMs: number, lastAt: number, bus
   return true;
 }
 
-interface CapacitorHaptics {
-  vibrate(opts: { duration: number }): Promise<void>;
+interface NativeImpact {
   impact(opts: { style: 'LIGHT' | 'MEDIUM' | 'HEAVY' }): Promise<void>;
 }
 
-function capacitorHaptics(): CapacitorHaptics | undefined {
-  const cap = (globalThis as unknown as { Capacitor?: { Plugins?: { Haptics?: CapacitorHaptics } } }).Capacitor;
-  return cap?.Plugins?.Haptics;
+const NATIVE_STYLE = { LIGHT: ImpactStyle.Light, MEDIUM: ImpactStyle.Medium, HEAVY: ImpactStyle.Heavy } as const;
+
+/** The iPhone app's taptic engine (Capacitor), or nothing in a browser. */
+function capacitorHaptics(): NativeImpact | undefined {
+  if (!Capacitor.isNativePlatform()) return undefined;
+  return { impact: ({ style }) => NativeHaptics.impact({ style: NATIVE_STYLE[style] }) };
 }
 
 /**
@@ -144,7 +148,8 @@ export const Haptics = {
    * finger (ui/TouchControls), so a button tap needs nothing from here.
    */
   get iosNative(): boolean {
-    return isIOS();
+    // the iPhone app buzzes for real (capacitorHaptics), so its buttons need no switch tick
+    return isIOS() && !Capacitor.isNativePlatform();
   },
 
   enabled(): boolean {

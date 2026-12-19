@@ -18,9 +18,14 @@ import { ReviewScene } from './scenes/ReviewScene';
 import { TitleScene } from './scenes/TitleScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
 import { mountTouchPanels, wantsTouchControls } from './ui/TouchControls';
+import { Save } from './core/save/Save';
+import { App as CapApp } from '@capacitor/app';
+import { isNativeApp, NativeSaveAdapter } from './native/app';
 
 // Phones get a wooden controller on both sides of the game instead of buttons drawn over it.
 const gameEl = document.getElementById('game');
+// the iPhone app also keeps a copy of the save outside the web view (see native/app)
+if (isNativeApp()) Save.useAdapter(new NativeSaveAdapter());
 if (gameEl && wantsTouchControls()) mountTouchPanels(gameEl);
 
 const game = new Phaser.Game({
@@ -70,17 +75,21 @@ AudioManager.preload('assets/audio/');
 for (const ev of ['keydown', 'pointerdown', 'touchstart', 'pointerup', 'touchend', 'click'] as const) {
   window.addEventListener(ev, () => AudioManager.unlock(), { capture: true, passive: true });
 }
-window.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    const gs = game.scene.getScene('Game') as GameScene | null;
-    // the route review steps the level itself and simply stops while the tab is hidden
-    if (gs && game.scene.isActive('Game') && !game.scene.isActive('Pause') && !gs.review) {
-      AudioManager.setPaused(true);
-      game.scene.pause('Game');
-      game.scene.start('Pause', { levelId: (gs.registry.get('run') as { levelId?: string } | undefined)?.levelId ?? '1-1' });
-    }
+/** Leaving the game (another tab, another app, the lock screen) pauses a level in progress. */
+function pauseForAway(): void {
+  const gs = game.scene.getScene('Game') as GameScene | null;
+  // the route review steps the level itself and simply stops while the tab is hidden
+  if (gs && game.scene.isActive('Game') && !game.scene.isActive('Pause') && !gs.review) {
+    AudioManager.setPaused(true);
+    game.scene.pause('Game');
+    game.scene.start('Pause', { levelId: (gs.registry.get('run') as { levelId?: string } | undefined)?.levelId ?? '1-1' });
   }
+}
+window.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseForAway();
 });
+// the iPhone app also hears it from iOS directly, in case the web view doesn't report it in time
+if (isNativeApp()) void CapApp.addListener('pause', pauseForAway).catch(() => undefined);
 
 // test hooks (Playwright reads these)
 declare global {
@@ -136,10 +145,12 @@ window.__jimothy = {
 // Offline play: the service worker (public/sw.js, filled in at build time) keeps the game playable
 // without a connection. Only in the built game, never in a route review or with ?nosw. Installed as
 // an app, it also fetches the rest of the art in the background so every world works offline.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// The iPhone app already carries every file, so it skips the service worker.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp()) {
   const q = new URLSearchParams(window.location.search);
   if (!q.has('review') && !q.has('nosw')) {
-    window.addEventListener('load', () => {
+    // main.ts is loaded by entry.ts after the save check, often after 'load' has already fired
+    const register = (): void => {
       navigator.serviceWorker
         .register('sw.js')
         .then(async () => {
@@ -153,6 +164,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         .catch(() => {
           /* offline play is a bonus; the game runs without it */
         });
-    });
+    };
+    if (document.readyState === 'complete') register();
+    else window.addEventListener('load', register, { once: true });
   }
 }

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "JIMOTHY: A Seattle Story \u2014 a Mario-style platformer starring Ballard's short-spined raccoon",
+  "description": "JIMOTHY: A Seattle Story — a Mario-style platformer starring Ballard's short-spined raccoon",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/webp.mjs && node scripts/sw.mjs",
@@ -14,12 +14,19 @@
     "test:e2e": "playwright test",
     "gen:level": "node scripts/gen-level.mjs",
     "gen:art": "bash scripts/gen-art.sh",
-    "pack:atlases": "node scripts/pack-atlases.mjs"
+    "pack:atlases": "node scripts/pack-atlases.mjs",
+    "build:app": "npm run build && cap sync ios"
   },
   "dependencies": {
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.1.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.1.0",
+    "@capacitor/preferences": "9.0.2",
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.1.0",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
     "eslint": "^9.39.5",
