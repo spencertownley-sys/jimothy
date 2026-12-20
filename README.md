@@ -54,8 +54,9 @@ On phones a wooden controller appears on both sides of the game (d-pad + pause o
 paw-print jump, A and B on the right) so your thumbs never cover the screen; add `?touch=1` to
 force it on desktop. Vibration (Options → Vibration) pulses on block bumps, hits, stomps,
 power-ups, 1-ups, geoducks, the checkpoint and level clear. It works in Android browsers and the
-iPhone app; iPhone Safari gets a light tick where supported; browsers that block it
-(including pages embedded in a cross-origin frame) just skip it.
+iPhone app. Safari in a browser has no vibration for web pages, so iPhone web play is silent by
+design; use the iPhone app for haptics. Browsers that block it (including pages embedded in a
+cross-origin frame) just skip it.
 Backtick toggles the debug overlay; `?debug=1` draws physics bodies.
 
 **Route review** (Title → Route Review, Pause → Watch the route, or `?review=1-2`): watch any

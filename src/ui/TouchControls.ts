@@ -61,9 +61,6 @@ const CSS = `
 .jt-edit .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .jt-edit button { font: 700 16px system-ui, sans-serif; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 10px; border: 2px solid #8a6a40; background: #233b31; color: #f3ead8; }
 .jt-edit button.done { background: #f4a53c; color: #1a1208; border-color: #f4a53c; }
-/* iPhone haptics: a real iOS switch, invisible, under the thumb (see nativeTick) */
-.jt-tick { position: absolute; inset: 0; opacity: 0.01; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-.jt-tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
 `;
 
 const DIRS: readonly InputKey[] = ['left', 'right', 'down', 'jump'];
@@ -216,7 +213,6 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
   right.append(jumpAbove, jumpGroup, jumpBelow);
   layout = { shell, dpadAbove, dpadBelow, jumpAbove, jumpBelow, dpadGroup, jumpGroup, left, right };
   applyTouchLayout();
-  for (const el of [pause, dpad, jump, a, b]) nativeTick(el);
   holdButton(jump, 'jump', 'jumpButton');
   holdButton(a, 'a', 'aButton');
   holdButton(b, 'b', 'bButton');
@@ -253,30 +249,6 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
     return el;
   }
 
-  /**
-   * iPhone Safari has no Vibration API, and it ignores a switch toggled from code outside a
-   * gesture. But a real <input type=checkbox switch> toggled by a real finger always plays the
-   * system tick (iOS 18+). So every button carries one, invisible, under the thumb: lifting the
-   * finger toggles it and iOS buzzes. Touch pointers are implicitly captured to what they first
-   * touched, so the tap lands on the switch and still bubbles to the button's handlers.
-   */
-  function nativeTick(el: HTMLElement): void {
-    if (!Haptics.iosNative) return;
-    const label = document.createElement('label');
-    label.className = 'jt-tick';
-    label.setAttribute('aria-hidden', 'true');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.setAttribute('switch', '');
-    input.tabIndex = -1;
-    label.appendChild(input);
-    // Vibration off in Options: stop the toggle, and with it the tick
-    label.addEventListener('click', (e) => {
-      if (!Haptics.enabled()) e.preventDefault();
-    });
-    el.appendChild(label);
-  }
-
   function firstTouch(): void {
     AudioManager.unlock();
   }
@@ -292,9 +264,7 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
       e.preventDefault();
       if (editing) return;
       firstTouch();
-      // a touch is already captured to what it landed on (the tick switch); capturing it to the
-      // button instead would send the click there and the switch would never toggle
-      if (e.pointerType !== 'touch') el.setPointerCapture?.(e.pointerId);
+      el.setPointerCapture?.(e.pointerId);
       if (pointers.size === 0) Haptics.pulse('tap');
       // press every time (it's idempotent): if a lost pointerup left `pointers` stale, the button
       // must still work on the next touch
@@ -345,7 +315,7 @@ export function mountTouchPanels(gameEl: HTMLElement): void {
       firstTouch();
       pointer = e.pointerId;
       keys = [];
-      if (e.pointerType !== 'touch') el.setPointerCapture?.(e.pointerId);
+      el.setPointerCapture?.(e.pointerId);
       apply(e);
     });
     el.addEventListener('pointermove', (e) => {
