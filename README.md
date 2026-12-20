@@ -3,8 +3,8 @@
 A cozy classic side-scrolling platformer starring Jimothy, Ballard's short-spined raccoon. Phaser 3 +
 TypeScript + Vite; the website and the iPhone app (Capacitor, see [docs/IOS_APP.md](docs/IOS_APP.md)) are one codebase.
 
-**Play it:** https://spencertownley-sys.github.io/jimothy/
-**Launch page:** https://spencertownley-sys.github.io/jimothy/launch/ (a static page in `public/launch/`: scrolling plays a Higgsfield-generated film of Jimothy's trip across Seattle, then worlds, enemies, controls and a Play button)
+**Play it:** https://jimothy.straydartstudios.com/
+**Launch page:** https://jimothy.straydartstudios.com/launch/ (a static page in `public/launch/`: scrolling plays a Higgsfield-generated film of Jimothy's trip across Seattle, then worlds, enemies, controls and a Play button)
 
 **Status:** the whole story is playable, Worlds 1 to 5 and the ending, with saving:
 - **World 1 · Ballard** — 1-1 "Welcome to Ballard" (with the storm-drain bonus room), 1-2 "The
@@ -121,6 +121,12 @@ Every push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`): l
 build, then publish `dist/` to https://spencertownley-sys.github.io/jimothy/. It can also be run
 by hand from the Actions tab ("deploy" → Run workflow). One-time setup: Settings → Pages →
 Build and deployment → Source: **GitHub Actions**.
+
+Every push to `main` is also built and deployed by Cloudflare Workers Builds to
+https://jimothy.straydartstudios.com/, the address the Stray Dart Studios site links to.
+`wrangler.jsonc` names the Worker (`jimothy`), serves `dist/` as static files and attaches the
+custom domain. In the Cloudflare dashboard the build command is `npm run build` and the deploy
+command is `npx wrangler deploy`.
 
 CI (`.github/workflows/ci.yml`) runs lint, tests and a build on every push and pull request and
 uploads `dist/` as an artifact.
