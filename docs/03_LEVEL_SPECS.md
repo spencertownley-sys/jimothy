@@ -80,13 +80,13 @@ Design rules that apply everywhere:
 
 ## WORLD 3 — SEATTLE CENTER (night)
 *Palette:* indigo, electric orange & blue (glass sculpture glow), string-light gold. *Music:* "Needle Nights" (synthwave, 120 bpm).
-*Parallax:* far = Space Needle + skyline + stars; mid = museum curves + fountain; near = sculpture glass + lamp posts.
+*Parallax:* far = skyline + stars; mid = museum curves + fountain; near = sculpture glass + lamp posts.
 
 ### 3-1 "Fountain Plaza" — Difficulty 3 · 11 screens · par 2:00
 - **Gimmick:** **Geysers** — fountain jets fire on a 2s cycle and launch Jimothy ~5 tiles up (ride them). Wet plaza = slight slide.
 - **Enemies:** Freeze ×4 (now in groups of 2 — "the line"), Crow ×4, Hopping Cone ×3.
 - **Items:** Rain Jacket (makes geysers harmless? they're never harmful — jacket just gives Rain Drop), Teriyaki.
-- **Geoducks:** (1) ride the triple geyser to the lamp wire; (2) behind the glass sculpture garden (crouch through a tube); (3) hidden block at the base of the Needle leg.
+- **Geoducks:** (1) ride the triple geyser to the lamp wire; (2) behind the glass sculpture garden (crouch through a tube); (3) hidden block tucked behind the fountain.
 - **Joke screen:** Kids in a fountain at midnight, parent on phone (a Freeze that is harmless and smiling).
 - **Exit:** Monorail station — doors open.
 

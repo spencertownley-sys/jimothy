@@ -18,7 +18,7 @@ Help Jimothy cross Seattle to save his family. Five worlds, a secret level, thre
 Jimothy is a short-spined raccoon from Ballard, and his whole family just got shipped across Seattle in a crate. Run, jump and stomp your way across the city to bring them home.
 
 FIVE WORLDS OF SEATTLE
-Rainy Ballard backyards, the Pike Place market and the gum wall, the monorail under the Space Needle, Fremont's Sunday market and the troll under the bridge, and a ferry ride home across the Sound.
+Rainy Ballard backyards, the Pike Place market and the gum wall, the monorail over the waterfront, Fremont's Sunday market and the troll under the bridge, and a ferry ride home across the Sound.
 
 A CLASSIC SIDE-SCROLLING PLATFORMER, TUNED BY HAND
 Tight controls with coyote time and jump buffering. Teriyaki, a rain jacket, a flannel and more power-ups. Ride caped cyclists, bounce off market canopies and climb the scaffolding under the bridge.
