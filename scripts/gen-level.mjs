@@ -879,9 +879,9 @@ writeFileSync(join(OUT, '1-1-bonus.tmj'), JSON.stringify(b.toJSON()));
   f.solid(209, 210, 12); jet(209.5, 700, 6, 2);
   f.solid(214, 215, 12); jet(214.5, 1400, 6, 2);
   f.lattes([202, 207, 212, 217], 6);
-  // Screen 9: the base of the Needle — a hidden block at its leg (Geoduck #3).
+  // Screen 9: a hidden block tucked behind the fountain (Geoduck #3).
   f.solid(219, 292, 12);
-  f.obj('sign', 225, 8, { w: 3, h: 4, props: { text: 'THE NEEDLE\n↑\n605 FT' } });
+  f.obj('sign', 225, 8, { w: 3, h: 4, props: { text: 'FOUNTAIN\n↑\nPLAZA' } });
   f.obj('qblock', 231, 8, { props: { item: 'geoduck:2', hidden: true } });
   f.lattes([234, 235, 236], 10);
   f.obj('enemy:crow', 240, 11, { props: { dir: -1 } });

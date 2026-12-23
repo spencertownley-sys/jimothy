@@ -88,7 +88,7 @@ if (run('needle')) {
   await page.keyboard.down('ArrowRight'); await wait(300); await page.keyboard.up('ArrowRight');
   await wait(800);
   const items = await scene('return gs.geoducks.getChildren().map((d) => d.index)');
-  check('hidden block at the Needle leg holds Geoduck #3', (await ducks())[2] === true || items.includes(2), JSON.stringify(items));
+  check('hidden block behind the fountain holds Geoduck #3', (await ducks())[2] === true || items.includes(2), JSON.stringify(items));
 }
 
 if (run('ride')) {

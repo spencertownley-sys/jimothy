@@ -386,7 +386,7 @@ export const ROUTES: Record<string, RouteCmd[]> = {
     ...rideJet(204.5, 209.5, '', true),
     ...rideJet(209.5, 214.5, ''),
     ...rideJet(214.5, 220, ''),
-    { to: 231, note: 'A hidden block at the Needle\u2019s leg' },
+    { to: 231, note: 'A hidden block tucked behind the fountain' },
     { jump: 300 },
     { to: 224, noJump: true, note: 'Geoduck #3 pops out on top: a running jump onto it' },
     { to: 226.6, sprint: true, noJump: true, tol: 20 },

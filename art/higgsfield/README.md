@@ -89,7 +89,7 @@ Files here are 2048 px JPEG copies of the originals.
 | 92_story_gumwall.jpg | 2-2 cutscene: LUXE flyer stuck in the gum wall | 09eb2e44-0688-4cf8-8bc1-bf8f4809568b |
 | 93_story_waterfront.jpg | 2-3 cutscene: the crate onto a water taxi, the flock notices | 378e07ef-e272-4234-ba80-19c18e27891e (on-model regen, image refs 21 + 94) |
 | 94_postcard_pike.jpg | World 2 postcard: Jimothy with a fish on his head | 2311c43d-3de9-43e4-a1b9-9564d32418b6 (on-model regen, image refs 21 + 63) |
-| 100_center_far.jpg | World 3 far parallax (the Needle, skyline, stars) | d2d4aeb9-5f75-4683-8e5a-13f7b9476401 |
+| 100_center_far.jpg | World 3 far parallax (skyline, stars) | d2d4aeb9-5f75-4683-8e5a-13f7b9476401 |
 | 101_center_mid.jpg | 3-1 mid parallax (wavy rock museum, plaza fountain) | a5713c02-8d4a-4a3a-8a25-6c871a722658 |
 | 102_center_near.jpg | 3-1 near parallax (glowing glass garden, lamp posts) | 6500f66e-7162-4d9e-8e6a-3b35834a417a |
 | 103_plaza_tex.jpg | wet plaza paving tiles | d9c0e349-0839-4125-942a-aee5ee5acb0b |

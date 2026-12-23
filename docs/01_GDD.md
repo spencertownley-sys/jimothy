@@ -89,7 +89,7 @@ Simple, nostalgic Mario-feel: run, jump, crouch, stomp enemies, collect 100 latt
 |---|---|---|---|---|
 | **1 · Ballard** | Craftsman houses, cedars, Locks | 1-1, 1-2, 1-3 | Tutorial through level design; recycling bins as platforms; salmon ladder "pipes" | Canada Goose (1-3) |
 | **2 · Pike Place** | Market, fish throwers, gum wall, pig | 2-1, 2-2, 2-3 | Thrown salmon as moving platforms; gum wall is sticky (slow-fall climb); flower stalls as bounce pads | Giant Seagull Flock (chase) |
-| **3 · Seattle Center** | Space Needle, Monorail, MoPOP-ish | 3-1, 3-2, 3-3 | Monorail auto-scroller; fountain geysers launch you; night, glowing | "The Line" — the Freeze crowd gauntlet |
+| **3 · Seattle Center** | Glass sculptures, Monorail, museum-style plaza | 3-1, 3-2, 3-3 | Monorail auto-scroller; fountain geysers launch you; night, glowing | "The Line" — the Freeze crowd gauntlet |
 | **4 · Fremont** | Under the bridge, rocket, statues, Sunday market | 4-1, 4-2 | Vertical level under the bridge; Lenin-esque statue is just "a big guy"; Solstice bikes zip by | **Bridge Troll** (4-BOSS) |
 | **5 · The Ferry** | Puget Sound crossing to Bainbridge | 5-1 (long), 5-2 (home) | Rocking deck tilts platforms; orcas breach as platforms; wind gusts | None — Jimothy finds a new cedar. Credits. |
 

@@ -83,7 +83,7 @@ Reference sheets: `art/21_jimothy_sheet_v3.png` (poses) and `art/22_jimothy_expr
 |---|---|---|---|---|---|
 | 1 Ballard | moss green | cedar silhouettes, Olympics, breaking clouds | Craftsman houses, Locks | ferns, fence, recycling bins | wet sidewalk, moss cobble, pallets |
 | 2 Pike Place | neon coral | Sound, ferry, Olympics | market arcade, generic "PUBLIC MARKET" neon, clock w/o logo | stalls, flowers, produce | cobblestone, market tile, gum wall (sticky) |
-| 3 Seattle Center | electric orange/blue | Needle, skyline, stars | museum curves, fountain | glass sculptures, lamp posts | plaza stone, monorail roof, wet concrete |
+| 3 Seattle Center | electric orange/blue | skyline, stars | museum curves, fountain | glass sculptures, lamp posts | plaza stone, monorail roof, wet concrete |
 | 4 Fremont | sodium orange | bridge underside | brick, rocket, signpost | ivy, bikes, graffiti | mossy stone, rebar, pillars |
 | 5 Ferry | silver/white-green | Olympics, clouds | water, orcas, islands | railings, life rings | steel deck plate, crates, benches |
 
