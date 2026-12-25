@@ -1,0 +1,9 @@
+// Serves the game at https://jimothy.straydartstudios.com through Cloudflare.
+// Cloudflare Workers Builds builds and deploys it on every push to main.
+// GitHub Pages keeps publishing the same build, so older links keep working.
+{
+  "name": "jimothy",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "jimothy.straydartstudios.com", "custom_domain": true }],
+}
